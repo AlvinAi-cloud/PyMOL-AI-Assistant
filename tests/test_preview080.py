@@ -74,7 +74,8 @@ class PreviewTests(unittest.TestCase):
         doc=self.root/"original.pse"
         self.c.save(str(doc))
         self.tools.apply([action("graphics_preset",preset="studio")])
-        self.assertEqual(self.c.get("session_file"),str(doc))
+        # PyMOL uses forward slashes on Windows. Verify the active file itself.
+        self.assertTrue(doc.samefile(self.c.get("session_file")))
         self.c.delete("sample")
         self.c.fab("GTGT","sample")
         self.assertFalse(self.tools.undo())
@@ -318,5 +319,11 @@ class PreviewTests(unittest.TestCase):
         self.assertFalse((second.folder/"source.pse").exists())
         a,b=(QtGui.QImage(str(folder/"01-cartoon.png")) for folder in (first.folder,second.folder))
         self.assertEqual(a.size(),QtCore.QSize(400,280))
-        self.assertEqual(a,b)
+        self.assertEqual(first.camera, second.camera)
+        self.assertEqual(first.state, second.state)
+        # Ray can vary RGB under fully transparent pixels. Compare the actual
+        # composited colors and alpha exactly, including partially covered edges.
+        fmt = QtGui.QImage.Format_RGBA8888_Premultiplied
+        self.assertTrue(a.hasAlphaChannel() and b.hasAlphaChannel())
+        self.assertEqual(a.convertToFormat(fmt), b.convertToFormat(fmt))
         self.assertEqual(self.c.get("session_file"),"")
