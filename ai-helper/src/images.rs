@@ -8,7 +8,7 @@ pub struct Image { pub url: String, pub mime: String, pub data: String }
 pub fn parse(value: &Value) -> Result<Vec<Image>, String> {
     if value.is_null() { return Ok(vec![]); }
     let values = value.as_array().ok_or("Images must be an array.")?;
-    if values.len() > 1 { return Err("Request one inspection image at a time.".into()); }
+    if values.len() > 5 { return Err("Use up to five labeled images per request.".into()); }
     values.iter().map(|v| {
         let url = v.as_str().ok_or("Invalid inspection image.")?;
         if url.len() > 1_000_100 { return Err("Inspection image exceeds the size limit.".into()); }
@@ -38,7 +38,8 @@ mod tests {
         assert!(parse(&json!(["https://example.com/private.png"])).is_err());
         assert!(parse(&json!(["data:image/jpeg;base64,bad"])).is_err());
         assert!(parse(&json!(["data:image/jpeg;base64,aGVsbG8="])).is_err());
-        assert!(parse(&json!(["data:image/jpeg;base64,/9j/", "data:image/jpeg;base64,/9j/"])).is_err());
+        assert_eq!(parse(&json!(["data:image/jpeg;base64,/9j/", "data:image/jpeg;base64,/9j/"])).unwrap().len(),2);
+        assert!(parse(&json!(vec!["data:image/jpeg;base64,/9j/";6])).is_err());
         assert_eq!(parse(&json!(["data:image/jpeg;base64,/9j/"])).unwrap().len(),1);
     }
 }

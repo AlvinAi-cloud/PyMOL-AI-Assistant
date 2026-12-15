@@ -2,7 +2,7 @@
 //! Opt-in AI HTTP transport. Credentials stay native, optionally persisted in the device vault.
 #[path = "ai_models.rs"]
 mod models;
-use crate::ai_vault::{DeviceVault, Vault};
+use crate::ai_vault::{SecretVault, Vault};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{sync::Mutex, time::Duration};
@@ -167,9 +167,9 @@ fn restore_connection(vault: &dyn Vault, state: &AiState) -> Result<Option<Conne
     let connection = validate(saved.connection)?;
     install_connection(connection, saved.model, true, state).map(Some)
 }
-fn device_vault(app: &Host) -> Result<DeviceVault, String> {
+fn device_vault(app: &Host) -> Result<SecretVault, String> {
     let directory = app.directory.clone();
-    Ok(DeviceVault::new(
+    Ok(SecretVault::new(
         directory.join("api").join("connection.json"),
     ))
 }
@@ -278,7 +278,7 @@ fn image_request_body(provider: &str, model: &str, system: &str, prompt: &str, i
     }
     body
 }
-async fn send(c: &Connection, model: &str, system: &str, prompt: &str, images: &[crate::images::Image]) -> Result<Value, String> {
+async fn send(c: &Connection, model: &str, system: &str, prompt: &str, images: &[crate::images::Image], native: &Value) -> Result<Value, String> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(120))
         .redirect(reqwest::redirect::Policy::none())
@@ -290,9 +290,9 @@ async fn send(c: &Connection, model: &str, system: &str, prompt: &str, images: &
         "gemini" => format!("/models/{model}:generateContent"),
         _ => "/chat/completions".to_string(),
     };
-    let mut request = client
-        .post(format!("{}{suffix}", c.endpoint))
-        .json(&image_request_body(&c.provider, model, system, prompt, images));
+    let mut body = image_request_body(&c.provider, model, system, prompt, images);
+    crate::actions::configure(&c.provider, &mut body, native)?;
+    let mut request = client.post(format!("{}{suffix}", c.endpoint)).json(&body);
     match c.provider.as_str() {
         "anthropic" => {
             request = request
@@ -318,6 +318,8 @@ async fn send(c: &Connection, model: &str, system: &str, prompt: &str, images: &
     let status = response.status();
     if !status.is_success() {
         return Err(match status.as_u16() {
+            400 | 422 if !native.is_null() => "Native actions rejected. Try portable actions.".into(),
+            400 | 415 | 422 if !images.is_empty() => "Image input rejected by this model. Try a model with vision.".into(),
             401 | 403 => {
                 "AI authentication/access failed. Check the API key and model access.".into()
             }
@@ -349,6 +351,7 @@ pub async fn ai_request(
     system: String,
     prompt: String,
     images: Vec<crate::images::Image>,
+    native: &Value,
     state: &AiState,
     chatgpt: &crate::chatgpt::ChatGptState,
 ) -> Result<Value, String> {
@@ -393,12 +396,12 @@ pub async fn ai_request(
     } else if let Some(prepared) = prepared {
         match prepared {
             Ok(credential) => {
-                tokio::select! {value=crate::chatgpt::send(credential,&model,&system,&prompt,&images)=>value,_=cancel.changed()=>Err("AI request canceled. The provider may still count usage.".into())}
+                tokio::select! {value=crate::chatgpt::send(credential,&model,&system,&prompt,&images,native)=>value,_=cancel.changed()=>Err("AI request canceled. The provider may still count usage.".into())}
             }
             Err(error) => Err(error),
         }
     } else {
-        tokio::select! { value=send(&c,&model,&system,&prompt,&images)=>value, _=cancel.changed()=>Err("AI request canceled. The provider may still count usage.".into()) }
+        tokio::select! { value=send(&c,&model,&system,&prompt,&images,native)=>value, _=cancel.changed()=>Err("AI request canceled. The provider may still count usage.".into()) }
     };
     if let Ok(mut s) = state.lock() {
         if s.generation == generation {
@@ -658,7 +661,7 @@ mod transport_tests {
             "test-model",
             "test-system",
             "explicit synthetic context",
-            &[],
+            &[], &Value::Null,
         )
         .await
         .unwrap();
@@ -679,7 +682,7 @@ mod transport_tests {
             api_key: "synthetic-key".into(),
             account_id: None,
         };
-        let error = send(&c, "m", "s", "p", &[]).await.unwrap_err();
+        let error = send(&c, "m", "s", "p", &[], &Value::Null).await.unwrap_err();
         assert!(error.contains("authentication"));
         assert!(!error.contains("synthetic"));
         thread.join().unwrap();

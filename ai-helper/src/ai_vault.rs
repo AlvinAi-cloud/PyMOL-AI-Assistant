@@ -186,3 +186,60 @@ mod file_tests {
         );
     }
 }
+
+// Metadata still uses DeviceVault. On macOS credential bytes live in Keychain,
+// with separate items for each app profile and each ChatGPT registration.
+#[cfg(not(target_os = "macos"))]
+pub(crate) type SecretVault = DeviceVault;
+
+#[cfg(target_os = "macos")]
+pub(crate) struct SecretVault(DeviceVault);
+
+#[cfg(target_os = "macos")]
+impl SecretVault {
+    const SERVICE: &'static str = "org.pymol-ai-assistant.desktop.credentials";
+    pub fn new(path: PathBuf) -> Self { Self(DeviceVault::new(path)) }
+    pub fn with_limit(path: PathBuf, size: u64) -> Self {
+        Self(DeviceVault::with_limit(path, size))
+    }
+    fn account(&self) -> String {
+        use sha2::{Sha256, Digest};
+        format!("{:x}", Sha256::digest(self.0.path.as_os_str().as_encoded_bytes()))
+    }
+    fn clear_legacy(&self) -> Result<(), String> {
+        if self.0.path.exists() { self.0.delete()?; }
+        Ok(())
+    }
+}
+
+#[cfg(target_os = "macos")]
+impl Vault for SecretVault {
+    fn read(&self) -> Result<Option<Vec<u8>>, String> {
+        use security_framework::passwords::{generic_password, PasswordOptions};
+        let options = PasswordOptions::new_generic_password(Self::SERVICE, &self.account());
+        match generic_password(options) {
+            Ok(data) if data.len() as u64 <= self.0.max_bytes => Ok(Some(data)),
+            Ok(_) => Err("Saved credential is too large.".into()),
+            Err(e) if e.code() == -25300 => {
+                let old = self.0.read()?;
+                if let Some(data) = old.as_ref() { self.write(data)?; }
+                Ok(old)
+            }
+            Err(_) => Err("Could not read this app’s Mac Keychain item. Check Keychain access.".into()),
+        }
+    }
+    fn write(&self, value: &[u8]) -> Result<(), String> {
+        if value.len() as u64 > self.0.max_bytes { return Err("Credential too large.".into()); }
+        security_framework::passwords::set_generic_password(Self::SERVICE, &self.account(), value)
+            .map_err(|_| "Mac Keychain could not save this credential. Try connecting without Remember.")?;
+        self.clear_legacy()
+    }
+    fn delete(&self) -> Result<(), String> {
+        self.clear_legacy()?;
+        match security_framework::passwords::delete_generic_password(Self::SERVICE, &self.account()) {
+            Ok(()) => Ok(()),
+            Err(e) if e.code() == -25300 => Ok(()),
+            Err(_) => Err("Could not remove the saved Mac Keychain item.".into()),
+        }
+    }
+}

@@ -64,6 +64,10 @@ class GraphicsMenu:
             action.triggered.connect(lambda _checked=False, key=key: self.apply({'operation': 'graphics_preset', 'preset': key}))
             self.presets[key] = action
         self.menu.addSeparator()
+        self.figure_action = self.menu.addAction('Publication Figures…')
+        self.figure_action.setObjectName('graphics_publication_figures')
+        set_help(self.figure_action, 'Prepare matching Ray panels, adjust a figure style, load a saved camera or export 300 dpi PNG files and a reusable recipe.')
+        self.figure_action.triggered.connect(dock.figures)
         self.focus_action = self.menu.addAction('Transparent protein + highlights')
         self.focus_action.setObjectName('graphics_focus_transparent_protein')
         set_help(self.focus_action, FOCUS_HELP)
@@ -122,7 +126,7 @@ class GraphicsMenu:
         reset = self.menu.addAction('Reset graphics')
         set_help(reset, HELP['reset'])
         reset.triggered.connect(lambda: self.apply({'operation':'graphics_reset'}))
-        self.edit_actions = [*self.presets.values(), self.focus_action, *self.toggles.values(),
+        self.edit_actions = [*self.presets.values(), self.figure_action, self.focus_action, *self.toggles.values(),
                              self.preview_action, reset]
         self.menu.addSeparator()
         from .help_ui import install_help_menu

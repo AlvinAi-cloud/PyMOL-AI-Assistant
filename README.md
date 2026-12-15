@@ -1,29 +1,45 @@
 # PyMOL AI-Assistant standalone package
 
-Version **0.7.0** packages official Open-Source PyMOL 3.1.0 with an optional docked AI assistant. This is an independent distribution. PyMOL is a trademark of Schrödinger, LLC.
+**Version 0.8.0** bundles free, open-source PyMOL 3.1.0 with a publication figure workspace and an optional AI assistant. You can open structures, compare panels and export figures offline. The installers set up a normal desktop app without a separate Python or Conda installation.
 
 ## Download installers
 
-These standalone installers also provide a convenient way to set up **free, open-source PyMOL 3.1.0** as a normal desktop app. Python and Conda are not required. You can use PyMOL’s standard molecular visualization tools offline without connecting an AI account. AI features are optional; charges from your chosen AI provider may apply.
-
-| Platform | Version 0.7.0 download |
+| Platform | Version 0.8.0 download |
 | --- | --- |
-| Mac — Apple Silicon (M-series) | [Download arm64 DMG](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/download/v0.7.0/PyMOL-AI-Assistant-0.7.0-macOS-arm64.dmg) |
-| Mac — Intel | [Download x86_64 DMG](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/download/v0.7.0/PyMOL-AI-Assistant-0.7.0-macOS-x86_64.dmg) |
-| Windows — x64 | [Download Setup EXE](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/download/v0.7.0/PyMOL-AI-Assistant-0.7.0-Windows-x64-Setup.exe) |
-| Ubuntu — amd64 (built on 22.04) | [Download DEB](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/download/v0.7.0/PyMOL-AI-Assistant-0.7.0-Ubuntu-amd64.deb) |
+| Mac — Apple Silicon (M-series) | [Download arm64 DMG](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/download/v0.8.0/PyMOL-AI-Assistant-0.8.0-macOS-arm64.dmg) |
+| Mac — Intel | [Download x86_64 DMG](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/download/v0.8.0/PyMOL-AI-Assistant-0.8.0-macOS-x86_64.dmg) |
+| Windows — x64 | [Download Setup EXE](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/download/v0.8.0/PyMOL-AI-Assistant-0.8.0-Windows-x64-Setup.exe) |
+| Ubuntu — amd64 (built on 22.04) | [Download DEB](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/download/v0.8.0/PyMOL-AI-Assistant-0.8.0-Ubuntu-amd64.deb) |
 
-[All release files and source](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/tag/v0.7.0) · [SHA-256 checksums](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/download/v0.7.0/SHA256SUMS-0.7.0.txt)
+[All release files and source](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/tag/v0.8.0) · [SHA-256 checksums](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/download/v0.8.0/SHA256SUMS-0.8.0.txt)
 
-**Updates:** choose **Help → Check for Update…** or **AI Assistant → Check for Update…**. The app checks the latest stable GitHub release and offers the installer matching your operating system and architecture. Download it in your browser, close the app after saving your work, and run the installer. Update checks run only when requested and do not require an AI account.
+To update, choose **Help → Check for Update…** or **AI Assistant → Check for Update…**. Download the installer for your platform, save your work and quit PyMOL before installing. The app contacts GitHub only when you request an update check. No AI account is required.
 
-Mac builds are ad-hoc signed and are not Apple-notarized; the Windows installer is unsigned. Your OS may show a download warning. The installers passed native build and GUI checks.
+The Mac apps have ad hoc signatures and have not been notarized by Apple. The Windows installer is unsigned. Your operating system may show a warning. On an M-series Mac, choose the arm64 package for native execution.
 
-The Apple Silicon app selects arm64 and requires native execution. Mac architecture preferences and native execution are checked through Launch Services, as used by Finder.
+## Publication Figures
+
+![The Publication Figures workspace showing matched cartoon, surface and ligand focus panels in PyMOL](artwork/readme/publication-figures.png)
+
+*Soft lighting on a molecular surface. Each thumbnail uses the same camera, structure and chain colors.*
+
+1. Choose **Example**, then **Figures…** in the assistant dock. The same workspace is available under **Presets → Publication Figures…**.
+2. Choose Cartoon, Surface, Focus or Current view. All panels use one camera and molecular state. For Focus, leave Highlights blank for organic ligands and actively selected protein residues, or enter a selection such as `sele`. Adjust protein transparency and keep or hide existing labels.
+3. Choose any of the eight lighting presets or keep the current lighting. Select a background, projection, quality and dimensions. Use **Lighting and edges** to adjust individual settings.
+4. Click **Preview** to inspect a small Ray rendering of each panel. Choose a thumbnail to enlarge it. Preview and export run in a separate PyMOL instance. **Apply view** changes the live scene and saves a checkpoint.
+5. Choose **Export set…** for 300 dpi PNGs in a fresh folder, plus **figure.json** and a display command record per panel. Choose 256–4800 pixels per dimension, up to 12 megapixels per panel. **Folder…** sets the default location for assistant exports, initially Pictures/PyMOL Figures.
+
+Use **Save as…** to reuse settings on another structure. To repeat an export later, open the original session, choose **Load recipe…** and select **figure.json**. The recipe contains display choices, framing, state, sizes and output hashes. Your source session supplies the molecules, selections, labels, colors and other scene settings. Exact pixels can vary between Ray runs. **Include full source session** saves all objects in `source.pse`, including hidden ones. Leave it off for figures you plan to share unless you also intend to share the data.
+
+### Reference matching
+
+Connect a vision model and choose **Attach** or paste an image. Use **Match reference…** in the figure workspace to start a request from its current settings. For example, ask “Match the lighting in this reference. Preview a cartoon, surface and translucent ligand view. Keep my camera and colors.” The model can compare labeled previews and adjust settings before export. PyMOL renders the loaded coordinates. Figures also work offline.
+
+Choose **Test capabilities** to check text, native structured actions where available, and image input. The tests send up to three small, synthetic requests. Provider charges may apply. OpenAI and eligible ChatGPT connections can use structured actions. Compatible endpoints can enable them through the capability test. The app validates all actions locally and supports a portable JSON format for other providers.
 
 ## Graphics presets
 
-Version 0.7 adds **Paper Cutout** and **Studio** alongside Simple, Soft, Full, Flat, Publication, and Illustration. Use the **Presets** menu or the shortcut below Builder/Properties/Rebuild. The AI assistant can apply the same presets and options.
+Choose Simple, Soft, Full, Flat, Publication, Illustration, Paper Cutout or Studio. Use the **Presets** menu or the shortcut below Builder/Properties/Rebuild. The AI assistant can apply the same presets and options.
 
 ![PyMOL AI-Assistant window showing the Presets shortcut, molecular viewport, and docked assistant](artwork/readme/application-ui.jpg)
 
@@ -49,43 +65,55 @@ Choose **Ray** in **Draw/Ray** or select **Render preview (Ray)** to see shadows
 
 ## Use
 
-- **macOS:** open the DMG for your processor, drag **PyMOL AI-Assistant.app** into Applications, and launch that copy.
-- **Windows x64:** run **Setup.exe** and launch **PyMOL AI-Assistant** from the Start menu. The installer runs per user and offers a desktop shortcut.
-- **Ubuntu amd64:** install the DEB with `sudo apt install ./PyMOL-AI-Assistant-0.7.0-Ubuntu-amd64.deb`, then launch it from the applications menu.
+- On **macOS**, open the DMG for your processor, drag **PyMOL AI-Assistant.app** into Applications, and launch that copy.
+- On **Windows x64**, run **Setup.exe** and launch **PyMOL AI-Assistant** from the Start menu. The installer runs per user and offers a desktop shortcut.
+- On **Ubuntu amd64**, install the DEB with `sudo apt install ./PyMOL-AI-Assistant-0.8.0-Ubuntu-amd64.deb`, then launch it from the applications menu.
 
-Python, Conda, Rust, and Codex are not required by installed apps. Native graphics drivers with OpenGL 2.1 or newer and normal desktop OS libraries remain required. Windows CI registers a pinned Mesa software driver on its disposable test runner; this driver is never included in the installer.
+The apps need native graphics drivers with OpenGL 2.1 or newer and the usual desktop OS libraries. The Windows test environment uses a software driver that is excluded from the installer.
 
-On first launch, choose which document types should open here by default: PDB (`.pdb`), mmCIF (`.cif`, `.mmcif`), PyMOL sessions (`.pse`), Mol/SDF (`.mol`, `.sdf`) and Mol2 (`.mol2`). On macOS and Ubuntu, only checked types change. Windows registers the checked formats and opens Settings for the user to confirm the preferred app. Choose Skip to keep existing preferences. Reopen this setup through **AI Assistant → File Types…**. PyMOL-based app and format-labeled document icons are bundled. Finder may need a moment to refresh cached icons after a preference changes. File association setup is per user and requires no administrator password.
+On first launch, choose which document types should open here by default. Supported formats include PDB (`.pdb`), mmCIF (`.cif`, `.mmcif`), PyMOL sessions (`.pse`), Mol/SDF (`.mol`, `.sdf`) and Mol2 (`.mol2`). On macOS and Ubuntu, only checked types change. Windows registers the checked formats and opens Settings for the user to confirm the preferred app. Choose Skip to keep existing preferences. Reopen this setup through **AI Assistant → File Types…**. PyMOL-based app and format-labeled document icons are bundled. Finder may need a moment to refresh cached icons after a preference changes. File association setup is per user and requires no administrator password.
 
-Use PyMOL’s normal File menu to open structures or sessions. The AI Assistant panel places Accounts and Example together above a larger conversation and message input. Connection/progress status shares the commands/results box. Use PyMOL’s existing Export Image As menu for images. Draw/Ray and the bundled Designer dialogs have compiled forms; the PyQt UI loader is also included.
+Use **File → Open** to load a structure or session. For a single image, use PyMOL’s **Draw/Ray** and **Export image as** controls. Use **Figures…** for matching panels and repeatable exports.
 
-Connect your own provider under **AI Assistant → Accounts and Models…**. Supported transports are OpenAI API, Anthropic, Gemini, compatible/local APIs, and the inherited eligible open-source ChatGPT sign-in flow. Choose or enter an accessible model ID. A provider website subscription does not automatically supply API access. ChatGPT access depends on eligibility and consent; live account access has not been verified in this build. No credentials from RDataCraft, PlasmidCraft, Codex, or another PyMOL installation are imported.
+## AI controls and privacy
 
-An explicit Send starts an automatic assistant turn. The assistant can call PyMOL, receive its results, and continue for up to eight steps without manual approval. The initial summary contains object names, atom counts and chain names. When needed, the assistant can extract FASTA from any molecular selection or examine an image of the current PyMOL window/viewport. Sequences reflect loaded atoms and may omit unresolved residues. Window images are captured within this application, include visible labels/console/conversation, and are sent only when the assistant requests inspection. Images stay in memory for one follow-up request and are not written to conversation history. Choose a vision-capable model for image inspection; text-only models can still use molecular queries. Recent conversation and actual tool results accompany follow-up requests, so requested molecular data and paths may be sent to your configured provider. Model discovery/sign-in contacts the provider without molecular context. Test connection sends a small request and may incur usage.
+Open **AI Assistant → Accounts and Models…** and choose or enter an accessible model ID. Options include the OpenAI API, Anthropic, Gemini, compatible or local APIs, and browser sign-in for eligible ChatGPT accounts. API access and costs depend on the provider. No credentials are imported from other apps. Automated tests use a simulated provider and do not verify live account access or model quality.
 
-The assistant now executes native PyMOL command-line operations automatically, including selections, object creation/deletion, styling, atom-property expressions, fitting, distances, maps, loading/fetching structures and saving/exporting files. It uses PyMOL's own command interpreter and returns actual console output and query values to the model. An activity panel shows what ran. There is no Apply/review button or manual Undo button. General Python scripts, shell commands, aliases and command callbacks are outside the assistant command interface; the ordinary manual PyMOL interface remains available.
+**Send** starts one task of up to eight steps. The final step is reserved for reporting results. Each request contains your current instruction, recent chat and a scene summary with object names, chain names, visibility, representations, selections, state and camera. The assistant can request the current viewport, the application window or FASTA for a selection. A window image can include the console and conversation. Extracted sequences reflect loaded atoms and may omit unresolved residues. Requested molecular output, file paths and images go to the configured provider. Attached references can accompany multiple visual comparisons in one task. Text-only models can use molecular queries.
 
-Before changing a scene, the app automatically saves a private recovery checkpoint. All command rounds within one assistant turn share that checkpoint. Ask the assistant to undo or restore the previous scene; its restore tool loads the checkpoint rather than guessing reverse commands. The last three checkpoints persist across app restarts. Read-only query turns do not replace the previous changing turn's checkpoint. Recovery restores the molecular scene, not saved-file overwrites or other external effects. Cancel stops follow-up AI requests and subsequent commands; a running native PyMOL command completes before cancellation takes effect.
+**Chats** starts or reopens a conversation for this project and connection. Switching projects or providers separates chat and clears attachments. Use **New project with this scene** for an explicit boundary. Saved local chats contain your messages and the assistant’s replies, which may quote private information. Raw tool records and images stay out of the chat archive. **Clear** removes the current chat and draft. **Local chat archive…** lets you read and delete earlier conversations without sending them to the provider.
 
-The assistant panel's initial width is 238 logical pixels, 30% narrower than the original 340-pixel setting. Users can still resize or detach it. The app icon declaration and Qt application icon both use the bundled PyMOL artwork.
+Supported PyMOL commands run automatically. The assistant can create selections and objects, change representations and colors, measure distances, align structures, and load and save files. The activity panel shows commands, output and errors. Arbitrary Python, shell scripts, aliases and command callbacks are outside the assistant’s tool set. Check results before using them in a figure or drawing scientific conclusions.
 
-Normal PyMOL tools work offline. Settings, saved API credentials, ChatGPT sessions, launch logs, conversation history and checkpoints live in `~/Library/Application Support/PyMOL AI-Assistant`, on macOS, `%LOCALAPPDATA%/PyMOL AI-Assistant` on Windows, or `$XDG_CONFIG_HOME/pymol-ai-assistant` (default `~/.config/pymol-ai-assistant`) on Linux, outside documents and exports. Credential files are restricted to the current user; they are not encrypted by this initial file-based helper. Disconnect retains saved API settings; Forget removes them. ChatGPT sign-out attempts revocation and reports an unconfirmed revocation.
+Before a changing turn, the app saves a recovery checkpoint. All command rounds within the turn share that checkpoint. Ask the assistant to undo or restore the last edit to this project. Read-only queries leave the checkpoint intact. To recover another project or an earlier session after a restart, choose **Chats → Recover earlier scene…**. The app backs up the current scene before restoring and keeps up to three edit checkpoints per project and 18 recovery files in total. These files contain molecular data. Recovery cannot reverse saved-file overwrites, downloads or other external effects. Cancellation takes effect after the active command or Ray panel completes.
+
+The assistant opens in a narrow, resizable dock. Use **AI Assistant** in the menu bar to show it again after closing it.
+
+Preferences, logs, chat text, custom presets and recovery files are local to your profile.
+
+| Platform | Profile directory |
+| --- | --- |
+| macOS | `~/Library/Application Support/PyMOL AI-Assistant` |
+| Windows | `%LOCALAPPDATA%/PyMOL AI-Assistant` |
+| Linux | `$XDG_CONFIG_HOME/pymol-ai-assistant` or `~/.config/pymol-ai-assistant` |
+
+On macOS the app stores remembered credentials and sign-in tokens in Keychain. The Mac app moves a previously saved credential from its own profile to Keychain when reading it. Windows and Linux builds use local credential files.
 
 The app ignores other PyMOL startup scripts/plugins at launch. Its standard PyMOL menus remain available for molecular workflows. The native workflow gates installer creation on frozen GUI, Draw/Ray, graphics menu/tooltip and AI integration checks. Windows and Ubuntu installer jobs also install the package and exercise the installed Draw/Ray popup.
 
 ## Source and build
 
-The upstream engine is pinned to official tag `v3.1.0`, commit `f51e58f6b08308c41c85b9d12a23231f49ca325a`, from https://github.com/schrodinger/pymol-open-source. It is compiled locally, not taken from the third-party Apple Silicon DMG. No upstream source patches are used. Fast MMTF/msgpack-c support is disabled in this initial build; VMD molfile plugins and COLLADA support retain the upstream build defaults.
+This is an independent distribution. PyMOL is a trademark of Schrödinger, LLC. The build compiles unmodified [official Open-Source PyMOL 3.1.0](https://github.com/schrodinger/pymol-open-source/tree/f51e58f6b08308c41c85b9d12a23231f49ca325a) from a pinned source archive. Fast MMTF/msgpack-c support is disabled. VMD molfile plugins and COLLADA support retain their upstream defaults.
 
-`scripts/build_native.py` builds each native platform; `scripts/build_macos.py` retains the original Intel Mac build pipeline. `setup.py` freezes Python/PyMOL/Qt and bundles the independently built AI helper. The source of that helper is in `ai-helper/` with a locked Cargo dependency graph. The Python adapter/panel is in `pymol_ai_assistant/`.
+`scripts/build_native.py` builds each native platform. `scripts/build_macos.py` retains the original Intel Mac build pipeline. `setup.py` freezes Python/PyMOL/Qt and bundles the independently built AI helper. The source of that helper is in `ai-helper/` with a locked Cargo dependency graph. The Python adapter/panel is in `pymol_ai_assistant/`.
 
-Application integration and the RDataCraft-derived helper are GPL-3.0-or-later. PlasmidCraft contributions retain their MIT notice. Open-Source PyMOL and all bundled dependencies retain their own licenses; see `LICENSE` and `licenses/`.
+Application integration and the RDataCraft-derived helper are GPL-3.0-or-later. PlasmidCraft contributions retain their MIT notice. Open-Source PyMOL and all bundled dependencies retain their own licenses. See `LICENSE` and `licenses/`.
 
 The assistant is a molecular visualization aid. It does not validate biological conclusions or replace inspection of structures and calculated results.
 
-Vision transport formats follow the official [OpenAI](https://developers.openai.com/api/docs/guides/images-vision), [Anthropic](https://platform.claude.com/docs/en/build-with-claude/vision), and [Gemini](https://ai.google.dev/gemini-api/docs/image-understanding) documentation. Offline tests validate request contents; live model/account access remains unverified.
+Vision transport formats follow the official [OpenAI](https://developers.openai.com/api/docs/guides/images-vision), [Anthropic](https://platform.claude.com/docs/en/build-with-claude/vision), and [Gemini](https://ai.google.dev/gemini-api/docs/image-understanding) documentation. Offline tests check request contents.
 
-Version 0.3.1 adapts the compiled Draw/Ray form controller to the QWidget expected by the native popup. Regression QA opens the actual button menu and invokes Draw and Ray through its controls.
+The GUI tests open the native Draw/Ray popup, exercise both render buttons and check the output. They also test matching figure exports with a synthetic reference image and confirm that the source scene stays unchanged.
 
 ## Native platform installers
 

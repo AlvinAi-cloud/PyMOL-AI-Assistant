@@ -1,7 +1,7 @@
 // Adapted from PlasmidCraft (MIT); see licenses/PlasmidCraft-AI-MIT.txt.
 //! ChatGPT plan OAuth for a public desktop client. No credentials cross the webview bridge.
 //! Contract: https://developers.openai.com/siwc/token-sharing-open-source/sign-in
-use crate::ai_vault::{DeviceVault, Vault as LocalVault};
+use crate::ai_vault::{SecretVault, Vault as LocalVault};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use fs2::FileExt;
 use jsonwebtoken::{decode, decode_header, jwk::JwkSet, Algorithm, DecodingKey, Validation};
@@ -117,15 +117,15 @@ struct PlatformVault {
     directory: PathBuf,
 }
 impl PlatformVault {
-    fn file(&self, key: &str) -> DeviceVault {
+    fn file(&self, key: &str) -> SecretVault {
         let name = format!("{:x}.json", Sha256::digest(key.as_bytes()));
-        DeviceVault::with_limit(self.directory.join(name), 250000)
+        SecretVault::with_limit(self.directory.join(name), 250000)
     }
 }
 impl Vault for PlatformVault {
     fn read(&self, key: &str) -> Result<Vec<u8>, String> {
         self.file(key)
-            .read_with_legacy(|| legacy_session(key))
+            .read()
             .map_err(|_| "Could not read the saved ChatGPT session on this computer.".to_string())?
             .ok_or("This ChatGPT account needs sign-in again.".into())
     }
@@ -139,9 +139,7 @@ impl Vault for PlatformVault {
         })
     }
 }
-fn legacy_session(_: &str) -> Option<Vec<u8>> {
-    None
-}
+
 #[derive(Clone, Deserialize)]
 struct Discovery {
     issuer: String,
@@ -1318,6 +1316,7 @@ pub(crate) async fn send(
     system: &str,
     prompt: &str,
     images: &[crate::images::Image],
+    native: &Value,
 ) -> Result<Value, String> {
     let http = reqwest::Client::builder()
         .timeout(Duration::from_secs(120))
@@ -1326,6 +1325,7 @@ pub(crate) async fn send(
         .map_err(|_| "Could not initialize ChatGPT transport.")?;
     let mut request_body = response_body(model, system, prompt);
     if !images.is_empty() { request_body["input"] = crate::images::responses_input(prompt, images); }
+    crate::actions::configure("chatgpt", &mut request_body, native)?;
     let mut response = http
         .post(format!("{RESOURCE}/responses"))
         .bearer_auth(c.access_token)
@@ -1335,6 +1335,10 @@ pub(crate) async fn send(
         .map_err(|_| "ChatGPT request failed or timed out. The service may count usage.")?;
     if !response.status().is_success() {
         let status = response.status().as_u16();
+        if matches!(status, 400 | 422) {
+            if !native.is_null() {return Err("Native actions rejected. Try portable actions.".into());}
+            if !images.is_empty() {return Err("Image input rejected by this model. Try a model with vision.".into());}
+        }
         return Err(api_error(status, &body(response, 250000).await?));
     }
     let mut events = Events::default();

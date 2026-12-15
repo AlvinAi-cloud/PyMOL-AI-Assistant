@@ -1,6 +1,6 @@
 """Docked Qt assistant and account controls for PyMOL's existing desktop UI."""
 import html
-import json
+import uuid
 import os
 import sys
 from pathlib import Path
@@ -9,9 +9,11 @@ from pymol.Qt import QtCore, QtGui, QtWidgets
 
 from . import APP_NAME, __version__
 from .bridge import AiBridge
-from .config import profile_dir, write_json, resources_dir, is_review_build
+from .config import resources_dir, is_review_build
 from .tools import MolecularTools
 from .agent import AssistantAgent
+from .conversation_ui import PromptEdit, Workspace
+from .protocol import probe
 
 ASSISTANT_PANEL_WIDTH = 238  # 30% narrower than the original 340-pixel panel.
 
@@ -49,7 +51,7 @@ class AccountsDialog(QtWidgets.QDialog):
         self.endpoint = QtWidgets.QLineEdit()
         self.key = QtWidgets.QLineEdit()
         self.key.setEchoMode(QtWidgets.QLineEdit.Password)
-        self.key.setPlaceholderText("Your API key; leave blank to keep the active connection")
+        self.key.setPlaceholderText("Leave blank to keep the active API key")
         self.remember = QtWidgets.QCheckBox("Remember this API connection on this computer")
         self.remember.setChecked(True)
         form.addRow("Provider", self.provider)
@@ -61,7 +63,7 @@ class AccountsDialog(QtWidgets.QDialog):
         row.addWidget(button("Save and connect", self.connect_api))
         row.addWidget(button("Forget saved connection", self.forget_api))
         form.addRow(row)
-        note = QtWidgets.QLabel("Connections are stored only in this app’s private configuration folder. API usage is billed by your provider. Local models can use a localhost endpoint.")
+        note = QtWidgets.QLabel("Remembered credentials use Mac Keychain on macOS. Local models can use a localhost endpoint. API usage is billed by your provider.")
         note.setWordWrap(True)
         form.addRow(note)
         tabs.addTab(api, "API / local models")
@@ -94,10 +96,13 @@ class AccountsDialog(QtWidgets.QDialog):
         layout.addLayout(model_row)
         controls = QtWidgets.QHBoxLayout()
         controls.addWidget(button("Use selected model", self.set_model))
-        controls.addWidget(button("Test connection", self.test))
+        self.test_button = button("Test capabilities", self.test)
+        self.test_button.setToolTip("Tests text, structured calls where available, and vision with synthetic data. Up to three requests may incur usage.")
+        controls.addWidget(self.test_button)
         controls.addWidget(button("Disconnect for now", self.disconnect))
         layout.addLayout(controls)
-        self.status = QtWidgets.QLabel("Model discovery sends no molecular data. Test connection sends a small request and may use provider quota.")
+        self.status = QtWidgets.QLabel("Capability tests use up to three small sample requests with no molecular data. Provider charges may apply.")
+        self.status.setTextFormat(QtCore.Qt.PlainText)
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
         layout.addWidget(button("Close", self.close))
@@ -158,8 +163,9 @@ class AccountsDialog(QtWidgets.QDialog):
             self.status.setText(error)
             return
         self.key.clear()
+        value["connection"]["scope"] = uuid.uuid4().hex
         self.owner.restored(value, None)
-        self.status.setText("Connected. Use Test connection to verify provider access.")
+        self.status.setText("Connected. Test capabilities to check text, actions and vision.")
 
     def set_model(self):
         selected = self.model.currentText().strip()
@@ -171,8 +177,22 @@ class AccountsDialog(QtWidgets.QDialog):
         self.bridge.request("set_model", done, model=selected)
 
     def test(self):
-        self.status.setText("Testing connection…")
-        self.bridge.request("test", self.notice, model=self.model.currentText().strip())
+        selected = self.model.currentText().strip()
+        if not self.owner.connection or not selected or selected != self.owner.model:
+            self.status.setText("Connect and use the selected model before testing.")
+            return
+        config = self.owner.model_capabilities(selected)
+        self.test_button.setEnabled(False)
+        def done(caps, error):
+            self.test_button.setEnabled(True)
+            if not caps["text"]:
+                self.status.setText(error or "Text test failed.")
+                return
+            config.update(caps)
+            self.status.setText("Text ✓  ·  " + ("Native actions ✓" if caps["native"] else "Portable actions") +
+                                "  ·  " + ("Vision ✓" if caps["vision"] else "Vision unverified") +
+                                (" — " + error if error else ""))
+        probe(self.bridge,selected,self.owner.connection["provider"],self.status.setText,done)
 
     def forget_api(self):
         def done(value, error):
@@ -202,7 +222,7 @@ class AccountsDialog(QtWidgets.QDialog):
         active = status.get("activeId")
         if active:
             self.accounts.setCurrentIndex(self.accounts.findData(active))
-            self.owner.connection = {"provider": "chatgpt"}
+            self.owner.connection = {"provider":"chatgpt", "accountId":active}
             self.owner.update_status()
         self.status.setText(status.get("notice") or "Account status updated.")
 
@@ -231,7 +251,7 @@ class AccountsDialog(QtWidgets.QDialog):
         self.bridge.request("account_models", self.model_list, registrationId=identifier)
 
 
-class AssistantDock(QtWidgets.QDockWidget):
+class AssistantDock(Workspace, QtWidgets.QDockWidget):
     def __init__(self, window):
         super().__init__("AI Assistant", window)
         self.setObjectName("PyMOL_AI_Assistant")
@@ -255,13 +275,16 @@ class AssistantDock(QtWidgets.QDockWidget):
         self.accounts_button = button("Accounts…", self.accounts)
         self.accounts_button.setToolTip("Accounts and Models")
         row.addWidget(self.accounts_button)
-        row.addWidget(button("Example", self.example))
+        self.example_button=button("Example",self.example)
+        row.addWidget(self.example_button)
         layout.addLayout(row)
         self.chat = QtWidgets.QTextBrowser()
         self.chat.setOpenExternalLinks(False)
         self.chat.setMinimumHeight(180)
         layout.addWidget(self.chat, 1)
-        self.input = QtWidgets.QPlainTextEdit()
+        self.install_workflow(layout)
+        self.input = PromptEdit()
+        self.input.image_pasted.connect(self.set_reference)
         self.input.setPlaceholderText("Ask about the current structure, or describe a view to prepare…")
         self.input.setMinimumHeight(100)
         self.input.setMaximumHeight(150)
@@ -290,8 +313,8 @@ class AssistantDock(QtWidgets.QDockWidget):
         self.agent.activity.connect(self.set_activity)
         self.agent.busy_changed.connect(self.set_busy)
         QtWidgets.QApplication.instance().aboutToQuit.connect(self.bridge.shutdown)
-        self.load_history()
-        self.render()
+        self.init_workspace()
+        self.sync_workspace()
         self.bridge.start()
 
     def restore(self):
@@ -305,7 +328,7 @@ class AssistantDock(QtWidgets.QDockWidget):
             self.connection = value["connection"]
             self.model = self.connection.get("model", self.model)
         elif (value or {}).get("chatgpt", {}).get("activeId"):
-            self.connection = {"provider": "chatgpt"}
+            self.connection = {"provider":"chatgpt","accountId":value["chatgpt"]["activeId"]}
             self.bridge.request("status", self.restore_model)
         self.update_status()
 
@@ -315,12 +338,15 @@ class AssistantDock(QtWidgets.QDockWidget):
             self.update_status()
 
     def update_status(self):
+        self.sync_workspace()
         if self.connection:
             self.set_status("Connected: " + self.connection.get("provider", "AI") + (" · " + self.model if self.model else " · choose a model"))
         else:
             self.set_status("Connect AI in Accounts.")
 
     def accounts(self):
+        if self.agent.active:
+            return
         self.accounts_dialog = AccountsDialog(self)
         self.accounts_dialog.exec()
 
@@ -335,19 +361,9 @@ class AssistantDock(QtWidgets.QDockWidget):
     def refresh_activity(self):
         self.activity.setPlainText(getattr(self, "_activity_status", "") + "\n" + getattr(self, "_activity_trace", ""))
 
-    def load_history(self):
-        path = profile_dir() / "conversation.json"
-        try:
-            if path.is_file() and path.stat().st_size < 1_000_000:
-                data = json.loads(path.read_text(encoding="utf-8"))
-                if isinstance(data, list):
-                    self.history = [row for row in data[-60:] if isinstance(row, dict) and row.get("role") in {"You", "Assistant", "Local tools"} and isinstance(row.get("text"), str)]
-        except (OSError, ValueError):
-            pass
-
     def render(self):
         if not self.history:
-            self.chat.setHtml("<p><b>Work with your molecular scene</b></p><p>Open a structure with File → Open, or load the bundled example using Example.</p><p>Describe a task. The AI runs PyMOL commands, reads their results, and continues automatically.</p>")
+            self.chat.setHtml("<p><b>Start with a structure</b></p><p>Use <b>File → Open</b> or <b>Example</b>. Choose <b>Figures</b> for matching Ray panels.</p><p>Paste a reference to match its style. The AI runs commands automatically.</p>")
             return
         self.chat.setHtml("".join("<p><b>" + html.escape(row["role"]) + "</b><br>" + html.escape(row["text"]).replace("\n", "<br>") + "</p>" for row in self.history))
         self.chat.verticalScrollBar().setValue(self.chat.verticalScrollBar().maximum())
@@ -355,17 +371,30 @@ class AssistantDock(QtWidgets.QDockWidget):
     def append(self, role, text):
         self.history.append({"role": role, "text": str(text)[:12_000]})
         self.history = self.history[-60:]
-        write_json(profile_dir() / "conversation.json", self.history)
+        if role != "Local tools":
+            self.conversations.save(self.history)
         self.render()
 
     def clear(self):
         self.history = []
         self._activity_trace = ""
         self.activity.clear()
-        write_json(profile_dir() / "conversation.json", [])
+        self.input.clear()
+        self.clear_reference()
+        self.conversations.save([])
+        (self.tools.directory / "last-operation.json").unlink(missing_ok=True)
+        self.tools.last_execution = {}
+        self.tools.chat_figure = None
         self.render()
 
     def send(self):
+        if self.agent.active:
+            return
+        attached = self.reference is not None
+        self.sync_workspace()
+        if attached and self.reference is None:
+            self.set_status("The project changed. Please reattach the reference to this project.")
+            return
         text = self.input.toPlainText().strip()
         if not text:
             return
@@ -375,19 +404,33 @@ class AssistantDock(QtWidgets.QDockWidget):
         if len(text) > 12_000:
             self.set_status("Please shorten the message to 12,000 characters.")
             return
+        caps = self.model_capabilities(self.model)
+        if self.reference and caps.get("vision") is False:
+            self.set_status("Vision unverified. Retest in Accounts, switch models or remove the image.")
+            return
+        ref = self.reference
+        self.clear_reference()
         self.append("You", text)
         self.input.clear()
         self._activity_trace = ""
         self.activity.clear()
-        self.agent.start(self.model)
+        self.agent.start(self.model,provider=self.connection["provider"],capabilities=caps,reference=ref)
 
     def set_busy(self, busy):
+        for b in self.flow_buttons:
+            b.setEnabled(not busy)
+        for item in getattr(self,"menu_actions",[]):
+            item.setEnabled(not busy)
+        self.input.setEnabled(not busy)
+        self.example_button.setEnabled(not busy)
         self.send_button.setEnabled(not busy)
         self.cancel_button.setEnabled(busy)
         self.clear_button.setEnabled(not busy)
         self.accounts_button.setEnabled(not busy)
 
     def example(self):
+        if self.agent.active:
+            return
         name = "example_1hpv"
         if name in self.cmd.get_names("objects"):
             self.cmd.zoom(name)
@@ -396,11 +439,16 @@ class AssistantDock(QtWidgets.QDockWidget):
         self.cmd.load(str(path), name)
         self.cmd.hide("everything", name)
         self.cmd.show("cartoon", name)
-        self.cmd.color("marine", name)
+        self.tools.graphics.apply_palette("pastel_chains",name)
         self.cmd.show("sticks", name + " and organic")
-        self.cmd.util.cbag(name + " and organic")
+        self.cmd.color("atomic", name + " and organic")
+        self.cmd.color("forest",name+" and organic and elem C")
         self.cmd.bg_color("white")
         self.cmd.orient(name)
+        self.cmd.turn("x",-15)
+        self.cmd.turn("y",-10)
+        self.cmd.zoom(name,2)
+        self.sync_workspace()
         self.set_status("Loaded the bundled PyMOL tutorial structure, 1HPV.")
 
 
@@ -423,7 +471,12 @@ def install(window):
         window.setWindowIcon(icon)
     menu = window.menuBar().addMenu("AI Assistant")
     menu.addAction(dock.toggleViewAction())
-    menu.addAction("Accounts and Models…", dock.accounts)
+    dock.menu_actions = [menu.addAction("Accounts and Models…", dock.accounts),
+                         menu.addAction("Publication Figures…",dock.figures),
+                         menu.addAction("Attach Reference Image…",dock.attach),
+                         menu.addAction("New Chat",lambda:dock.new_chat()),
+                         menu.addAction("Local Chat Archive…",dock.archive),
+                         menu.addAction("Recover Earlier Scene…",dock.recover)]
     if not review_build:
         from .associations import show_file_types
         menu.addAction("File Types…", lambda: show_file_types(window))

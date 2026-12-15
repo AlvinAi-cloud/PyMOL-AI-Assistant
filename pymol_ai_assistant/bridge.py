@@ -34,7 +34,7 @@ class AiBridge(QtCore.QObject):
         identifier = uuid.uuid4().hex
         value = dict(arguments, id=identifier, action=action)
         encoded = (json.dumps(value, ensure_ascii=False) + "\n").encode()
-        if len(encoded) > 1_900_000:
+        if len(encoded) > 5_900_000:
             callback(None, "The request is too large. Shorten the conversation or request a smaller molecular selection.")
             return
         self.callbacks[identifier] = callback

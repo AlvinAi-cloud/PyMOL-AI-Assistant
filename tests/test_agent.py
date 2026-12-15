@@ -4,7 +4,8 @@ import json
 import tempfile
 import threading
 import unittest
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
+from socketserver import ThreadingTCPServer
 from pathlib import Path
 
 import pymol2
@@ -44,7 +45,7 @@ class AgentTest(unittest.TestCase):
                 self.send_header("Content-Length", str(len(encoded)))
                 self.end_headers()
                 self.wfile.write(encoded)
-        server = ThreadingHTTPServer(("127.0.0.1", 0), Provider)
+        server = ThreadingTCPServer(("127.0.0.1", 0), Provider)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
         with tempfile.TemporaryDirectory() as directory, pymol2.PyMOL() as engine:
@@ -58,7 +59,7 @@ class AgentTest(unittest.TestCase):
             loop.exec()
             configured = []
             bridge.request("connect", lambda value, error: (configured.append(error), loop.quit()),
-                           connection={"provider": "compatible", "endpoint": "http://127.0.0.1:%d" % server.server_port, "apiKey": ""},
+                           connection={"provider": "compatible", "endpoint": "http://127.0.0.1:%d" % server.server_address[1], "apiKey": ""},
                            model="synthetic-model", remember=False)
             QtCore.QTimer.singleShot(5000, loop.quit)
             loop.exec()

@@ -1,10 +1,12 @@
 """Real Qt → Rust → HTTP roundtrip, using a localhost-only synthetic provider."""
 import os
+import sys
 import json
 import tempfile
 import threading
 import unittest
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
+from socketserver import ThreadingTCPServer
 from pathlib import Path
 
 from pymol.Qt import QtCore
@@ -31,7 +33,7 @@ class BridgeTest(unittest.TestCase):
                 requests.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
                 reply = json.dumps({"message": "A local test proposal.", "actions": [{"operation": "color", "selection": "all", "color": "marine"}]})
                 self.answer({"choices": [{"finish_reason": "stop", "message": {"content": reply}}]})
-        server = ThreadingHTTPServer(("127.0.0.1", 0), Provider)
+        server = ThreadingTCPServer(("127.0.0.1", 0), Provider)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         application = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
@@ -64,7 +66,7 @@ class BridgeTest(unittest.TestCase):
                 self.assertIsNone(error)
                 self.assertNotIn("synthetic-private-key", json.dumps(value))
                 return value
-            connection = {"provider": "compatible", "endpoint": "http://127.0.0.1:%d" % server.server_port, "apiKey": "synthetic-private-key"}
+            connection = {"provider": "compatible", "endpoint": "http://127.0.0.1:%d" % server.server_address[1], "apiKey": "synthetic-private-key"}
             models = request("models", connection=connection)
             self.assertEqual(models["models"][0]["id"], "synthetic-model")
             request("connect", connection=connection, model="synthetic-model", remember=True)
@@ -81,6 +83,10 @@ class BridgeTest(unittest.TestCase):
             loop.exec()
             restored = request("restore")
             self.assertEqual(restored["connection"]["model"], "synthetic-model")
+            if sys.platform == "darwin":
+                for file in Path(directory).rglob("*"):
+                    if file.is_file():
+                        self.assertNotIn(b"synthetic-private-key",file.read_bytes())
             request("forget")
             bridge.shutdown()
             self.assertIn("No user data", requests[0]["messages"][1]["content"])

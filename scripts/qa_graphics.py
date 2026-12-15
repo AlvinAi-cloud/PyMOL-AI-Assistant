@@ -3,7 +3,8 @@ import json
 import os
 import threading
 import traceback
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
+from socketserver import ThreadingTCPServer
 from pathlib import Path
 from pymol.Qt import QtCore, QtGui, QtWidgets
 from pmg_qt import pymol_qt_gui
@@ -42,7 +43,7 @@ class Provider(BaseHTTPRequestHandler):
             self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(encoded)));self.end_headers();self.wfile.write(encoded)
         except Exception:
             errors.append(traceback.format_exc());self.send_error(500)
-server=ThreadingHTTPServer(('127.0.0.1',0),Provider)
+server=ThreadingTCPServer(('127.0.0.1',0),Provider)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 
 def finish(error=None):
@@ -165,7 +166,7 @@ def verify_tooltip():
         checks['allPresetAndOptionHelp']=True
         QtWidgets.QToolTip.hideText()
         w=pymol_qt_gui.window;w.graphics_ui.menu.close()
-        w.ai_assistant.bridge.request('connect',configured,connection={'provider':'compatible','endpoint':'http://127.0.0.1:%d'%server.server_port,'apiKey':''},model='synthetic-model',remember=False)
+        w.ai_assistant.bridge.request('connect',configured,connection={'provider':'compatible','endpoint':'http://127.0.0.1:%d'%server.server_address[1],'apiKey':''},model='synthetic-model',remember=False)
     except Exception:finish(traceback.format_exc())
 
 QtCore.QTimer.singleShot(800,ready)

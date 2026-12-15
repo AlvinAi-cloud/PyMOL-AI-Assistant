@@ -8,7 +8,7 @@ FOCUS_HELP = (
     "any actively selected protein residues as opaque sticks. Existing protein surface patches remain "
     "visible with the same transparency. Ligand spheres and surfaces give way to sticks "
     "so the bonds remain visible. Keeps molecular colors, coordinates, "
-    "camera and lighting; changes protein representations. Select internal "
+    "camera, labels and lighting. Changes protein representations. Select internal "
     "protein residues first if you want to highlight them as well. Use Ray for the final "
     "transparent appearance. Try Soft lighting or turn off Silhouettes if dark outlines "
     "obscure small ligand details. Ask the AI to restore its checkpoint to undo the view."
@@ -78,7 +78,10 @@ def apply_focus(cmd, selection, transparency=.70):
         if surface_atoms:
             temporary_surface = cmd.get_unused_name("_pymol_ai_focus_surface")
             cmd.select(temporary_surface, surface, enable=0, quiet=1)
-        cmd.hide("everything", protein)
+        # Hide the geometry only. Existing labels survive focus.
+        for rep in ("sticks", "spheres", "surface", "mesh", "dots", "lines",
+                    "nonbonded", "nb_spheres", "ribbon", "cartoon", "ellipsoids"):
+            cmd.hide(rep, protein)
         cmd.show("cartoon", protein)
         cmd.set("cartoon_transparency", float(transparency), protein)
         if temporary_surface:

@@ -2,6 +2,7 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 mod ai;
 mod images;
+mod actions;
 mod ai_vault;
 mod chatgpt;
 use serde_json::{json, Value};
@@ -42,7 +43,7 @@ impl Service {
                 Ok(json!({"model":model}))
             },
             "test" => {
-                let response=ai::ai_request(text("model"),"Answer briefly. No study data is provided.".into(),"Reply: Connection successful.".into(),vec![],&self.ai,&self.chatgpt).await?;
+                let response=ai::ai_request(text("model"),"Answer briefly. No study data is provided.".into(),"Reply: Connection successful.".into(),vec![],&Value::Null,&self.ai,&self.chatgpt).await?;
                 if response.is_null() || provider_error(&response) || matches!(response["status"].as_str(),Some("failed"|"incomplete")) || matches!(response["stop_reason"].as_str(),Some("max_tokens"|"refusal")){return Err("The provider did not complete the connection test.".into());}
                 let content=response.to_string();
                 if !content.contains("text") && !content.contains("content"){return Err("The provider returned no supported text response.".into());}
@@ -81,7 +82,7 @@ impl Service {
             "sign_out" => Ok(json!({"chatgpt":chatgpt::chatgpt_sign_out(text("registrationId"),&self.chatgpt,&self.ai).await?})),
             "disconnect" => {ai::ai_disconnect(&self.ai)?;Ok(json!({}))},
             "forget" => {ai::ai_forget_saved(self.host.clone(),&self.ai)?;if ai::active_provider(&self.ai).as_deref()!=Some("chatgpt"){self.selection("")?;}Ok(json!({}))},
-            "request" => ai::ai_request(text("model"),text("system"),text("prompt"),images::parse(&v["images"])?,&self.ai,&self.chatgpt).await,
+            "request" => ai::ai_request(text("model"),text("system"),text("prompt"),images::parse(&v["images"])?,&v["native"],&self.ai,&self.chatgpt).await,
             "cancel" => {ai::ai_cancel(&self.ai)?;chatgpt::chatgpt_cancel(&self.chatgpt)?;Ok(json!({}))},
             _=>Err("Unknown AI connection operation.".into())
         }
@@ -102,9 +103,9 @@ async fn main() {
         loop {
             let mut bytes=Vec::new();
             use std::io::Read;
-            match reader.by_ref().take(2_000_002).read_until(b'\n',&mut bytes) {
+            match reader.by_ref().take(6_000_002).read_until(b'\n',&mut bytes) {
                 Ok(0)|Err(_)=>break,
-                Ok(_) if bytes.len()>2_000_000 || !bytes.ends_with(b"\n")=>break,
+                Ok(_) if bytes.len()>6_000_000 || !bytes.ends_with(b"\n")=>break,
                 Ok(_)=>if let Ok(line)=String::from_utf8(bytes){if tx.blocking_send(line).is_err(){break;}}else{break;}
             }
         }

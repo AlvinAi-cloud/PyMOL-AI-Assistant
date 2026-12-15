@@ -784,6 +784,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "pymol-ai-assistant"
+version = "0.32.0"
+dependencies = [
+ "aws-lc-rs",
+ "base64 0.22.1",
+ "fs2",
+ "getrandom 0.3.4",
+ "jsonwebtoken",
+ "reqwest",
+ "security-framework",
+ "serde",
+ "serde_json",
+ "sha2",
+ "subtle",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
 name = "quinn"
 version = "0.11.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -894,24 +913,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "caa0f4137e1c0a72f4c651489402276c8e8e1cf081f3b0ba156d2cbeef09e86a"
 dependencies = [
  "rand_core 0.10.1",
-]
-
-[[package]]
-name = "pymol-ai-assistant"
-version = "0.32.0"
-dependencies = [
- "aws-lc-rs",
- "base64 0.22.1",
- "fs2",
- "getrandom 0.3.4",
- "jsonwebtoken",
- "reqwest",
- "serde",
- "serde_json",
- "sha2",
- "subtle",
- "tempfile",
- "tokio",
 ]
 
 [[package]]

@@ -140,6 +140,9 @@ def main():
     startup_note("Prepared bundled runtime paths")
     arguments = list(sys.argv[1:])
     test_directory = None
+    demo = is_review_build() and "--review-figures" in arguments
+    if demo:
+        arguments.remove("--review-figures")
     for argument in list(arguments):
         if argument.startswith("--self-test="):
             test_directory = argument.partition("=")[2]
@@ -193,6 +196,18 @@ def main():
                 startup_note("Installed assistant panel")
                 if test_directory:
                     run_gui_self_test(self, test_directory)
+                elif demo:
+                    def show_example():
+                        if not self.cmd.get_names("objects"):
+                            dock = self.ai_assistant
+                            dock.example()
+                            dock.figures()
+                            dialog = dock.figure_dialog
+                            if dialog:
+                                dialog.run(False)
+                                if dialog.result and "surface" in dialog.result.images:
+                                    dialog.show_panel("surface")
+                    QtCore.QTimer.singleShot(700, show_example)
                 elif getattr(sys, "frozen", False) and not os.environ.get("PYMOL_AI_SKIP_SETUP") and not is_review_build():
                     from .associations import needs_setup, show_file_types
                     if needs_setup():

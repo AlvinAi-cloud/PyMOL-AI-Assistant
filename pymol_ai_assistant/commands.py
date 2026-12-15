@@ -27,7 +27,7 @@ EXPRESSIONS = {"alter": 1, "alter_state": 2, "iterate": 1, "iterate_state": 2, "
 ATOM_FIELDS = set("name resn resi resv chain segi elem b q color ss vdw formal_charge partial_charge ID index rank model x y z numeric_type text_type stereo flags p s".split())
 FUNCTIONS = {"str", "int", "float", "round", "abs", "min", "max", "len", "print"}
 MATH = {"sin", "cos", "tan", "sqrt", "log", "exp", "fabs", "ceil", "floor", "pi", "e"}
-READ_ONLY = set("count_atoms count_states count_frames count_discrete get get_angle get_bond get_chains get_clip get_dihedral get_distance get_extent get_position get_renderer get_symmetry get_title get_type get_version get_view get_viewport help help_setting id_atom identify index pwd ls dir diagnostics mem phi_psi rms rms_cur intra_rms intra_rms_cur centerofmass".split())
+READ_ONLY = set("iterate iterate_state ray draw png count_atoms count_states count_frames count_discrete get get_angle get_bond get_chains get_clip get_dihedral get_distance get_extent get_position get_renderer get_symmetry get_title get_type get_version get_view get_viewport help help_setting id_atom identify index pwd ls dir diagnostics mem phi_psi rms rms_cur intra_rms intra_rms_cur centerofmass".split())
 SCRIPT_FORMATS = {"py", "pyc", "pyo", "pml", "p1m", "python"}
 
 

@@ -11,14 +11,14 @@ TOPICS = {
     ],
     'presets': [
         ('presets_guide', 'Presets and options…', 'Read the descriptions of all eight lighting presets, independent controls and optional polymer color palettes.'),
-        ('rendering_guide', 'Draw, Ray and image export…', 'Learn when to use Draw or Ray, how to inspect rendered previews, and how to export white or transparent PNG images.'),
+        ('rendering_guide', 'Publication Figures and Draw/Ray…', 'Make matching panels, repeat a recipe or export white and transparent PNGs.'),
     ],
 }
 NAVIGATION_LABELS = {
     'assistant_start': 'Getting started',
     'assistant_capabilities': 'AI tools & recovery',
     'presets_guide': 'Presets & options',
-    'rendering_guide': 'Draw/Ray & export',
+    'rendering_guide': 'Figures & Draw/Ray',
 }
 
 

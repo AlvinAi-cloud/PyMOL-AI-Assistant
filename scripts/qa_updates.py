@@ -4,7 +4,8 @@ import os
 import threading
 import time
 import traceback
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
+from socketserver import ThreadingTCPServer
 from pathlib import Path
 
 from pymol.Qt import QtCore, QtWidgets
@@ -48,10 +49,10 @@ class Releases(BaseHTTPRequestHandler):
         self.wfile.write(encoded)
 
 
-server = ThreadingHTTPServer(("127.0.0.1", 0), Releases)
+server = ThreadingTCPServer(("127.0.0.1", 0), Releases)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 original_fetch = updates_ui.fetch_latest
-updates_ui.fetch_latest = lambda: updates.fetch_latest("http://127.0.0.1:%d/releases/latest" % server.server_port)
+updates_ui.fetch_latest = lambda: updates.fetch_latest("http://127.0.0.1:%d/releases/latest" % server.server_address[1])
 
 
 def finish(error=None):

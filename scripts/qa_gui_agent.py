@@ -6,7 +6,8 @@ import platform
 import sys
 import threading
 import traceback
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
+from socketserver import ThreadingTCPServer
 from pathlib import Path
 
 from pymol.Qt import QtCore, QtWidgets
@@ -75,7 +76,7 @@ class Provider(BaseHTTPRequestHandler):
         self.wfile.write(encoded)
 
 
-server = ThreadingHTTPServer(("127.0.0.1", 0), Provider)
+server = ThreadingTCPServer(("127.0.0.1", 0), Provider)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 
 
@@ -176,7 +177,7 @@ def ready():
             QtCore.QTimer.singleShot(250, ready)
             return
         window.ai_assistant.bridge.request("connect", configured,
-            connection={"provider": "compatible", "endpoint": "http://127.0.0.1:%d" % server.server_port, "apiKey": ""},
+            connection={"provider": "compatible", "endpoint": "http://127.0.0.1:%d" % server.server_address[1], "apiKey": ""},
             model="synthetic-model", remember=False)
     except Exception:
         fail()
