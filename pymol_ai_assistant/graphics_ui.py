@@ -1,9 +1,12 @@
-"""One graphics menu shared by the menu bar and native quick-button area."""
+"""Presets menu and quick access to the live Graphics Settings dock."""
 import textwrap
 
 from pymol.Qt import QtCore, QtGui, QtWidgets
 from .graphics import PRESETS, PALETTES, RENDER_NOTE, HELP
-from .focus import FOCUS_HELP, default_focus_selection
+from .focus import FOCUS_HELP
+from .graphics_panel import GraphicsPanel
+from .live_graphics import ray_size
+from .figure_ui import BatchActions
 
 
 def set_help(action, text):
@@ -57,6 +60,16 @@ class GraphicsMenu:
         self.menu.setObjectName('graphics_presets_menu')
         self.presets, self.toggles, self.choices, self.palettes = {}, {}, {}, {}
         self.rendering_submenus = []
+        self.panel = GraphicsPanel(self)
+        window.setCorner(QtCore.Qt.TopLeftCorner,QtCore.Qt.LeftDockWidgetArea)
+        window.addDockWidget(QtCore.Qt.LeftDockWidgetArea, self.panel)
+        self._panel_geometry = None
+        self.panel.visibilityChanged.connect(self.restore_size)
+        self.panel.hide()
+        self.panel_action = self.menu.addAction("Graphics Settings", self.show_panel)
+        self.panel_action.setObjectName("graphics_settings")
+        set_help(self.panel_action, HELP["button"])
+        self.menu.addSeparator()
         for key, (label, description, _settings) in PRESETS.items():
             action = self.menu.addAction(label)
             action.setObjectName('graphics_preset_' + key)
@@ -64,10 +77,6 @@ class GraphicsMenu:
             action.triggered.connect(lambda _checked=False, key=key: self.apply({'operation': 'graphics_preset', 'preset': key}))
             self.presets[key] = action
         self.menu.addSeparator()
-        self.figure_action = self.menu.addAction('Publication Figures…')
-        self.figure_action.setObjectName('graphics_publication_figures')
-        set_help(self.figure_action, 'Prepare matching Ray panels, adjust a figure style, load a saved camera or export 300 dpi PNG files and a reusable recipe.')
-        self.figure_action.triggered.connect(dock.figures)
         self.focus_action = self.menu.addAction('Transparent protein + highlights')
         self.focus_action.setObjectName('graphics_focus_transparent_protein')
         set_help(self.focus_action, FOCUS_HELP)
@@ -126,7 +135,11 @@ class GraphicsMenu:
         reset = self.menu.addAction('Reset graphics')
         set_help(reset, HELP['reset'])
         reset.triggered.connect(lambda: self.apply({'operation':'graphics_reset'}))
-        self.edit_actions = [*self.presets.values(), self.figure_action, self.focus_action, *self.toggles.values(),
+        self.remove_action = self.menu.addAction("Remove saved preset…", self.remove_preset)
+        set_help(self.remove_action, "Choose one of your saved graphics presets to remove. Built-in presets are always available.")
+        self.batch = BatchActions(self, HelpMenu, set_help)
+        self.rendering_submenus.append(self.batch.menu)
+        self.edit_actions = [*self.presets.values(), self.remove_action, self.focus_action, *self.toggles.values(),
                              self.preview_action, reset]
         self.menu.addSeparator()
         from .help_ui import install_help_menu
@@ -139,9 +152,55 @@ class GraphicsMenu:
         self.button.setProperty('quickbutton', True)
         self.button.setAttribute(QtCore.Qt.WA_LayoutUsesWidgetRect)
         self.button.setToolTip(textwrap.fill(HELP['button'], width=58))
-        self.button.setMenu(self.menu)
+        self.button.clicked.connect(self.toggle_panel)
         self.install_shortcut()
         dock.agent.busy_changed.connect(self.set_busy)
+
+    def restore_size(self, visible):
+        if visible or not self.panel.isHidden() or not self._panel_geometry or self.panel.isFloating():
+            return
+        old, expanded = self._panel_geometry
+        self._panel_geometry = None
+        if self.window.size() == expanded.size() and not self.window.isMaximized() and not self.window.isFullScreen():
+            self.window.resize(old.size())
+
+    def show_panel(self):
+        # Leave room for the dock without changing PyMOL's camera or zoom.
+        w = self.window
+        if not (self.panel.isVisible() or self.panel.isFloating() or w.isMaximized() or w.isFullScreen()):
+            screen = QtWidgets.QApplication.desktop().availableGeometry(w)
+            old = w.geometry()
+            expanded = QtCore.QRect(old)
+            expanded.setWidth(min(screen.width()-8, old.width()+306))
+            expanded.setHeight(min(screen.height()-36,max(754,old.height())))
+            expanded.moveLeft(max(screen.left()+3,min(old.x(),screen.right()-expanded.width()-3)))
+            expanded.moveTop(max(screen.top()+28,min(old.y(), screen.bottom()-expanded.height()-3)))
+            self._panel_geometry = old,expanded
+            w.setGeometry(expanded)
+        self.panel.show()
+        if not self.panel.isFloating():
+            w.resizeDocks([self.panel],[300],QtCore.Qt.Horizontal)
+        self.panel.raise_()
+        self.panel.poll()
+
+    def toggle_panel(self):
+        if self.panel.isVisible():
+            self.panel.hide()
+        else:
+            self.show_panel()
+
+    def remove_preset(self):
+        try:
+            names = sorted(self.dock.tools.graphics_styles.all(),key=str.casefold)
+            if not names:
+                self.dock.set_status("Save a preset in Graphics Settings first.")
+                return
+            name,ok = QtWidgets.QInputDialog.getItem(self.window,"Remove saved preset",
+                "Choose a preset to permanently remove", names, 0, False)
+            if ok and name:
+                self.apply({"operation":"graphics_remove","name":name})
+        except ValueError as error:
+            QtWidgets.QMessageBox.warning(self.window, "Graphics Settings", str(error))
 
     def set_busy(self, busy):
         for action in self.edit_actions:
@@ -184,26 +243,46 @@ class GraphicsMenu:
         self.apply({'operation':'graphics_options','options':values})
 
     def focus(self):
-        self.apply({'operation': 'graphics_focus', 'selection': default_focus_selection(self.window.cmd)})
+        self.apply({'operation': 'graphics_focus', 'selection': 'auto'})
 
-    def apply(self, action):
+    def apply(self, action, *, inline=False, grouped=False):
+        if self.dock.agent.active:
+            return False
         try:
-            self.dock.tools.apply([action])
-            if action['operation'] == 'graphics_preset':
-                label = PRESETS[action['preset']][0]
-            elif action['operation'] == 'graphics_palette':
-                label = PALETTES[action['palette']][0] + ' applied to polymers; nonpolymer colors retained'
-            elif action['operation'] == 'graphics_focus':
-                label = 'Protein 70% transparent; ligands and selected residues shown as opaque sticks'
+            self.dock.tools.apply([action], grouped=grouped)
+            op = action["operation"]
+            if op == "graphics_preset":
+                label = PRESETS[action["preset"]][0]
+            elif op == "graphics_palette":
+                label = PALETTES[action["palette"]][0] + " applied to polymers"
+            elif op in {"graphics_focus","graphics_transparency"}:
+                label = f"Protein {round(self.dock.tools.focus.transparency*100)}% transparent"
+            elif op in {"graphics_save","graphics_remove","graphics_load"}:
+                label = {"graphics_save":"Saved ", "graphics_load":"Applied ", "graphics_remove":"Removed "}[op] + action["name"]
+            elif op == "graphics_unfocus":
+                label = "Previous representations restored"
             else:
-                label = 'Graphics updated'
-            self.dock.set_status(label + '. ' + RENDER_NOTE)
+                label = "Graphics updated"
+            self.panel.notice("")
+            self.dock.set_status(label + "." if self.panel.isVisible() else label + ". " + RENDER_NOTE)
             self.refresh()
+            return True
         except Exception as error:
-            QtWidgets.QMessageBox.warning(self.window, 'Graphics presets', str(error))
+            if inline:
+                self.panel.notice(str(error))
+                self.dock.set_status(str(error))
+                try:
+                    self.panel.refresh()
+                except ValueError:
+                    pass
+            else:
+                QtWidgets.QMessageBox.warning(self.window, "Graphics Settings", str(error))
+            return False
 
     def refresh(self):
         state = self.dock.tools.graphics.state()
+        if self.panel.isVisible():
+            self.panel.refresh(state)
         for key, action in self.toggles.items():
             action.setChecked(state[key])
         for key, choices in self.choices.items():
@@ -212,9 +291,7 @@ class GraphicsMenu:
 
     def render_preview(self):
         try:
-            width, height = self.window.cmd.get_viewport()
-            scale = min(1, 900 / max(1, width))
-            width, height = max(1, round(width * scale)), max(1, round(height * scale))
+            width, height = ray_size(self.window.cmd)
             self.dock.set_status('Ray preview requested. Rotate the molecule to return to the interactive view.')
             self.window.cmd.do('ray %d, %d, async=1' % (width, height))
         except Exception as error:

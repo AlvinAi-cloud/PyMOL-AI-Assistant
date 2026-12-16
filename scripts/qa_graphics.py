@@ -66,9 +66,15 @@ def completed():
         assert g.choices['outline_color']['charcoal'].isChecked() and g.choices['quality']['high'].isChecked()
         checks.update(aiPolymerPalette=True, expandedOptionsReflectAI=True)
         checks.update(aiNamedPresetAndOptions=True,transparentRayPNG=True,preservedCamera=True,menuReflectsAI=True)
-        g.preview_action.trigger()
+        assert g.panel.presets.currentData()=='paper_cutout'
+        assert g.panel.controls['background'].currentData()=='transparent'
+        assert g.panel.controls['outline_color'].currentData()=='charcoal'
+        assert g.panel.controls['quality'].currentData()=='high'
+        g.panel.grab().save(str(OUT/'graphics-settings.png'))
+        checks.update(panelReflectsAI=True)
+        g.panel.ray.click()
         checks['renderPreviewAction']=True
-        QtCore.QTimer.singleShot(2000,open_menu)
+        QtCore.QTimer.singleShot(3500,open_menu)
     except Exception:finish(traceback.format_exc())
 
 def open_menu():
@@ -104,7 +110,58 @@ def ready():
             checks['reviewBuildMarkerAndTitle']=True
         c=w.cmd;checks['originalView']=list(c.get_view())
         button=w.findChild(QtWidgets.QPushButton,'graphics_presets_button')
-        assert button and button.menu() is g.menu
+        assert button and button.menu() is None
+        panel=g.panel
+        assert not panel.isVisible()
+        button.click()
+        assert panel.isVisible() and not panel.isFloating()
+        assert panel.palette_box.currentData()=='pastel_chains'
+        assert set(panel.controls) == set(d.tools.graphics.context()['availableOptions'])
+        assert all(widget.toolTip() for widget in panel.controls.values())
+        assert g.panel_action in g.menu.actions()
+        assert not any(a.text().startswith("Publication Figures") for a in g.menu.actions())
+        panel.presets.activated.emit(panel.presets.findData('soft'))
+        assert panel.presets.currentData()=='soft'
+        panel.controls['silhouettes'].click()
+        assert panel.controls['outline_color'].isEnabled()
+        assert g.toggles['silhouettes'].isChecked()
+        panel.controls['silhouettes'].click()
+        assert not panel.controls['outline_color'].isEnabled()
+        c.set('ray_shadows',1)
+        panel.refresh()
+        assert panel.controls['shadows'].isChecked()
+        c.select('sele','example_1hpv and resi 25 and polymer.protein')
+        panel.focus.click()
+        assert panel.focus.isChecked() and d.tools.focus.transparency==.70
+        assert c.count_atoms("sele and rep sticks") > 0
+        panel.slider.setSliderDown(True)
+        panel.slider.setValue(48)
+        before=d.tools.last_checkpoint
+        panel.slider.setValue(56)
+        panel.slider.setSliderDown(False)
+        assert d.tools.focus.transparency==.56 and panel.percent.value()==56
+        assert before==d.tools.last_checkpoint
+        panel.targets.setCurrentIndex(panel.targets.findData("organic"))
+        panel.targets.activated.emit(panel.targets.currentIndex())
+        assert c.count_atoms("sele and rep sticks")==0
+        assert panel.focus.isChecked() and d.tools.focus.transparency==.56
+        panel.targets.setCurrentIndex(panel.targets.findData("custom"))
+        panel.targets.activated.emit(panel.targets.currentIndex())
+        panel.expression.setText('polymer.protein and resi 25')
+        panel.expression.returnPressed.emit()
+        assert d.tools.focus.selection=='polymer.protein and resi 25'
+        panel.grab().save(str(OUT/'custom-highlights.png'))
+        panel.focus.click()
+        assert d.tools.focus is None and c.count_atoms("sele and rep sticks")==0
+        c.delete("sele")
+        panel.reset.click()
+        assert panel.presets.currentData()=='simple'
+        g.button.click()
+        assert not panel.isVisible()
+        d.flow_buttons[0].click()
+        assert panel.isVisible()
+        checks.update(liveDock=True,customHighlight=True,sliderOneCheckpoint=True,
+                      focusToggle=True,nativeChangesReflected=True,allPanelOptions=True)
         builder=next(b for b in w.findChildren(QtWidgets.QPushButton) if b.text()=='Builder')
         assert button.mapTo(w,QtCore.QPoint(0,0)).y()>builder.mapTo(w,QtCore.QPoint(0,0)).y()
         assert not w.findChild(QtWidgets.QToolBar,'graphics_presets_fallback_toolbar')

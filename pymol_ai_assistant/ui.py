@@ -363,7 +363,7 @@ class AssistantDock(Workspace, QtWidgets.QDockWidget):
 
     def render(self):
         if not self.history:
-            self.chat.setHtml("<p><b>Start with a structure</b></p><p>Use <b>File → Open</b> or <b>Example</b>. Choose <b>Figures</b> for matching Ray panels.</p><p>Paste a reference to match its style. The AI runs commands automatically.</p>")
+            self.chat.setHtml("<p><b>Start with a structure</b></p><p>Use <b>File → Open</b> or <b>Example</b>. Choose <b>Graphics</b> to style the live view.</p><p>Paste a reference to match its style. The AI runs commands automatically.</p>")
             return
         self.chat.setHtml("".join("<p><b>" + html.escape(row["role"]) + "</b><br>" + html.escape(row["text"]).replace("\n", "<br>") + "</p>" for row in self.history))
         self.chat.verticalScrollBar().setValue(self.chat.verticalScrollBar().maximum())
@@ -472,7 +472,7 @@ def install(window):
     menu = window.menuBar().addMenu("AI Assistant")
     menu.addAction(dock.toggleViewAction())
     dock.menu_actions = [menu.addAction("Accounts and Models…", dock.accounts),
-                         menu.addAction("Publication Figures…",dock.figures),
+                         menu.addAction("Graphics Settings",dock.graphics_settings),
                          menu.addAction("Attach Reference Image…",dock.attach),
                          menu.addAction("New Chat",lambda:dock.new_chat()),
                          menu.addAction("Local Chat Archive…",dock.archive),

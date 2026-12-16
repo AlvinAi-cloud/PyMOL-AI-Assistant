@@ -12,12 +12,17 @@ def _paragraph(title, text):
 def _preset_guide():
     sections = [
         "<h2>Presets, options and polymer colors</h2>",
-        "<p>Open <b>Presets</b> in the menu bar, or use the <b>Presets</b> button "
-        "beneath Builder/Properties. Choose a lighting preset first, then adjust "
-        "the independent options. Hover over a menu entry for a short explanation.</p>",
-        "<p>For multiple panels, open <b>Presets → Publication Figures…</b>. "
-        "Preview cartoons, surfaces, translucent focus and the current view together. "
-        "The <b>Draw, Ray and image export</b> guide explains custom presets and recipes.</p>",
+        "<p>Click <b>Presets</b> beneath Builder/Properties or <b>Graphics</b> in the assistant. "
+        "The <b>Graphics Settings</b> dock works directly on the main view while you rotate, zoom and select. "
+        "Choose a lighting preset, then adjust the controls. Hover for help. You can close and reopen the dock "
+        "without losing changes. The Presets menu also has individual shortcuts.</p>",
+        "<p><b>Save…</b> remembers lighting, background, projection and Ray quality. You may also include "
+        "a polymer palette and active highlights. A saved selection is evaluated on the structure you apply it to. "
+        "Choose your saved name from the lighting list to reuse it. Choose <b>Presets → Remove saved preset…</b> "
+        "to delete one. Custom graphics presets do not store coordinates or a camera.</p>",
+        "<p>Choose <b>Ray preview</b> for shadows and contours. Use <b>Draw/Ray</b> and "
+        "<b>Export image as</b> for the final image. The Draw, Ray and image export guide explains "
+        "optional matching batches and earlier recipes.</p>",
         "<p>Lighting presets keep molecular colors, coordinates, camera orientation "
         "and representations. They do not turn a cartoon into a surface or select "
         "a ligand for you. <b>Publication</b> selects a white background; the other "
@@ -69,8 +74,10 @@ def _preset_guide():
         "The selected lighting preset and atom colors are retained.</p>",
         "<p>Adjust the view, then choose Ray to inspect the final transparency. "
         "The highlighted residue's cartoon remains translucent; its sticks "
-        "provide the opaque focus. To reverse the representation changes, "
-        "ask the AI to restore its checkpoint or reload a saved session.</p>",
+        "provide the opaque focus. Drag the slider or enter a percentage. Choose "
+        "<b>Ligands only</b>, <b>Selection only</b> for sele, or enter a custom expression and press Return. "
+        "Reselect a target after making a new mouse selection. Turn off <b>Transparent protein</b> to "
+        "restore prior representations while keeping your camera, colors and lighting.</p>",
     ])
     sections.extend([
         "<h3>Optional polymer colors</h3>",
@@ -132,8 +139,9 @@ HELP_PAGES = {
         "Press <b>Send</b> to share it for one task. The model can compare your "
         "reference with labeled Ray previews and refine the settings. PyMOL "
         "renders your loaded coordinates. A reference supplies visual guidance only.</p>"
-        "<p>Try <i>Match the lighting in this image. Preview a cartoon, a surface "
-        "and a translucent ligand view. Keep my camera and colors.</i></p>"
+        "<p>Try <i>Match the lighting of this image in my current view. Keep my camera and colors. "
+        "Check a Ray preview.</i> You can ask the assistant to adjust individual graphics settings, "
+        "set protein transparency, turn off highlights or save a custom preset by name.</p>"
         "<h3>Examples</h3>"
         "<ul>"
         "<li>Show the protein as a cartoon and its ligand as sticks.</li>"
@@ -203,28 +211,8 @@ HELP_PAGES = {
     "rendering_guide": (
         "Draw, Ray and image export",
         "<h2>Draw, Ray and image export</h2>"
-        "<h3>Publication Figures</h3>"
-        "<ol><li>Open a structure and frame it in PyMOL. Choose <b>Figures…</b> "
-        "in the assistant panel or <b>Presets → Publication Figures…</b>.</li>"
-        "<li>Choose Cartoon, Surface, Focus or Current view. Focus needs an enabled "
-        "protein with an organic ligand or a selected protein residue. Leave "
-        "Highlights blank to include organic ligands and actively selected protein residues. "
-        "For a specific highlight enter a PyMOL selection such as <b>sele</b>.</li>"
-        "<li>Choose a lighting preset and background. Use <b>Lighting and edges</b> "
-        "for overrides. Check <b>Keep existing labels</b> for labels you already added.</li>"
-        "<li>Click <b>Preview</b>, then click the thumbnails to check the panels. "
-        "Look for clipped edges, readable labels and visible ligands. Preview and "
-        "export use a copy of the scene. <b>Apply view</b> changes your live scene.</li>"
-        "<li>Click <b>Export set…</b> for a new folder with one 300 dpi PNG per panel, "
-        "display command records and a <b>figure.json</b> recipe. Use 256–4800 pixels "
-        "per dimension and up to 12 megapixels per panel. Use <b>Folder…</b> "
-        "to choose where assistant exports go. The default is Pictures/PyMOL Figures.</li></ol>"
-        "<p><b>Save as…</b> stores reusable settings under My presets. To repeat an "
-        "export, open the same source session, including selections and colors, and "
-        "choose <b>Load recipe…</b> to restore panel settings, camera and state. "
-        "Uncheck <b>Use saved camera and state</b> to frame a different scene. "
-        "The optional source session contains all objects, even hidden ones. "
-        "Only share it when you intend to include those data.</p>"
+        "<p>Open a structure, then choose <b>Presets → Graphics Settings</b>. "
+        "Changes appear in the main viewport. Hover over a control to learn what it does.</p>"
         "<h3>Which view am I looking at?</h3>"
         "<p>The interactive molecular view updates while you rotate and zoom. "
         "It is useful for positioning the scene and checking colors and "
@@ -236,8 +224,8 @@ HELP_PAGES = {
         "<li>Arrange the scene and choose a lighting preset.</li>"
         "<li>Adjust independent options if needed. To see outline strength or "
         "outline color, enable <b>Silhouettes</b>.</li>"
-        "<li>Choose <b>Presets &gt; Render preview (Ray)</b>. This renders the "
-        "current view up to 900 pixels wide. Rotating returns to the interactive view.</li>"
+        "<li>Choose <b>Ray preview</b> at the bottom of Graphics Settings. This renders the "
+        "current view up to 1800 pixels on the long edge. Rotating returns to the interactive view.</li>"
         "</ol>"
         "<p>Use Ray to judge final shadows, outlines, surface depth and edge "
         "smoothing. After changing a setting, render again to refresh a previous "
@@ -256,6 +244,16 @@ HELP_PAGES = {
         "be placed over another background. The interactive view remains white "
         "with the transparent option; a Ray preview may show a checkerboard. "
         "Check the saved PNG in an application that displays transparency.</p>"
+        "<h3>Optional matching images</h3>"
+        "<p>Use <b>Presets → Batch rendering</b> to select at least two images from Cartoon, "
+        "Surface, Ligand / residue focus and Current view. Set the size and choose <b>Render matching images…</b>. "
+        "PyMOL renders copies with the same camera and graphics settings. The open scene stays unchanged. "
+        "The output folder contains individual 300 dpi PNGs, display records and a <b>figure.json</b> recipe. "
+        "Use <b>Choose output folder…</b> to set the location for assistant batches.</p>"
+        "<p>To repeat an earlier batch, open the original session with the same colors and selections, "
+        "then choose <b>Repeat recipe…</b> and select its figure.json. <b>Include source session</b> saves "
+        "all objects including hidden ones. Share it only when you intend to share those data. "
+        "Older batch presets appear under <b>Use saved batch preset…</b> when available.</p>"
         "<h3>Reset and compare</h3>"
         + _paragraph("Reset graphics", HELP["reset"])
         + "<p>For a fair comparison of lighting presets, keep the same camera, "

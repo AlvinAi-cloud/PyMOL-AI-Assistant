@@ -4,14 +4,14 @@ import re
 
 
 FOCUS_HELP = (
-    "Make enabled protein cartoons 70% transparent and show enabled organic ligands plus "
+    "Make enabled protein cartoons transparent (70% by default) and show enabled organic ligands plus "
     "any actively selected protein residues as opaque sticks. Existing protein surface patches remain "
     "visible with the same transparency. Ligand spheres and surfaces give way to sticks "
     "so the bonds remain visible. Keeps molecular colors, coordinates, "
     "camera, labels and lighting. Changes protein representations. Select internal "
     "protein residues first if you want to highlight them as well. Use Ray for the final "
     "transparent appearance. Try Soft lighting or turn off Silhouettes if dark outlines "
-    "obscure small ligand details. Ask the AI to restore its checkpoint to undo the view."
+    "obscure small ligand details. Turn off Transparent protein in Graphics Settings to restore the previous representations."
 )
 
 
@@ -64,8 +64,7 @@ def focus_target(cmd, selection):
 
 def apply_focus(cmd, selection, transparency=.70):
     """Show a translucent protein scaffold with opaque whole-residue focus sticks."""
-    if isinstance(transparency, bool) or not isinstance(transparency, (int, float)) or not math.isfinite(transparency) or not 0 <= transparency <= 1:
-        raise ValueError("Protein transparency must be a number between 0 and 1.")
+    checked_transparency(transparency)
     protein, target = _focus_selections(cmd, selection)
     protein_atoms = cmd.count_atoms(protein)
     highlighted_atoms = cmd.count_atoms(target)
@@ -111,3 +110,106 @@ def apply_focus(cmd, selection, transparency=.70):
             "atoms were left unchanged. Use Ray for the final transparent appearance."
         ),
     }
+
+
+def checked_transparency(value):
+    if type(value) not in (int, float) or not math.isfinite(value) or not 0 <= value <= 1:
+        raise ValueError("Protein transparency must be a number between 0 and 1.")
+    return float(value)
+
+
+def resolve_highlights(cmd, selection):
+    return default_focus_selection(cmd) if selection == "auto" else selection
+
+
+class LiveFocus:
+    """Reversible display edits. Never restore a whole session to turn focus off.
+
+    Atom representation bits and overrides are local to this molecule/project.
+    The previous copy remains immutable so a checkpoint can restore the control.
+    """
+    def __init__(self, cmd, selection, transparency):
+        from pymol import setting
+        self.selection = selection
+        self.transparency = checked_transparency(transparency)
+        expression = resolve_highlights(cmd, selection)
+        protein, target = _focus_selections(cmd, expression)
+        self.indices = {}
+        for model, index in cmd.index(target):
+            self.indices.setdefault(model, []).append(index)
+        self.bonds = {}
+        for key in ("stick_radius", "stick_transparency"):
+            for model, bonds in cmd.get_bond(key, target, target):
+                self.bonds[key, model] = [(a,b,value) for a,b,value in bonds if value is not None]
+        keys = [setting._get_index(name) for name in ("cartoon_transparency", "transparency")]
+        atoms = {}
+        def remember(model, index, reps, s):
+            overrides = set(s)
+            atoms[model, index] = (reps, {key: s[key] if key in overrides else None for key in keys})
+        scope = f"({protein}) or ({target})"
+        cmd.iterate(scope, "remember(model,index,reps,s)", space={"remember":remember})
+        self.result = apply_focus(cmd, expression, self.transparency)
+        self.protein = set(cmd.index(protein))
+        self.has_surface = bool(self.result["retainedSurfaceAtoms"])
+        self.changes = {}
+        def compare(model, index, reps, s):
+            old, values = atoms[model, index]
+            overrides = set(s)
+            # Include overrides equal to the initial value. A later slider drag
+            # can still change them and turning focus off must restore them.
+            changed = {key:value for key,value in values.items()
+                       if (s[key] if key in overrides else None) != value
+                       or ((model,index) in self.protein and (key == keys[0] or self.has_surface))}
+            self.changes[model, index] = (old ^ reps, old, changed)
+        cmd.iterate(scope, "compare(model,index,reps,s)", space={"compare":compare})
+
+    def adjust(self, cmd, value):
+        from copy import copy
+        updated = copy(self)
+        updated.transparency = checked_transparency(value)
+        # Keep the original highlighted atoms even if the user has since picked
+        # a different residue, rotated, relabeled or changed the lighting.
+        def update(model, index, s):
+            if (model, index) in self.protein:
+                s.cartoon_transparency = updated.transparency
+                if self.has_surface:
+                    s.transparency = updated.transparency
+        cmd.alter("polymer.protein", "update(model,index,s)", space={"update":update})
+        cmd.rebuild("polymer.protein", "cartoon")
+        if self.has_surface:
+            cmd.rebuild("polymer.protein", "surface")
+        updated.result = dict(self.result, proteinTransparency=updated.transparency)
+        return updated
+
+    def restore(self, cmd):
+        def restore_atom(model, index, reps, s):
+            record = self.changes.get((model,index))
+            if record is None:
+                return reps
+            mask, old, values = record
+            for key,value in values.items():
+                s[key] = value
+            return (reps & ~mask) | (old & mask)
+        cmd.alter("all", "reps=restore_atom(model,index,reps,s)", space={"restore_atom":restore_atom})
+        # PyMOL stores stick radius and transparency on bonds. Reset the target
+        # bonds together, then reinstate any pre-existing per-bond overrides.
+        group = cmd.get_unused_name("_pma_highlights")
+        single = cmd.get_unused_name("_pma_highlight_bond")
+        try:
+            for (key,model), bonds in self.bonds.items():
+                if not self.indices.get(model):
+                    continue
+                cmd.select_list(group, model, self.indices[model], mode="index")
+                cmd.unset_bond(key, group, group, quiet=1)
+                for a,b,value in bonds:
+                    cmd.select_list(single, model, [a,b], mode="index")
+                    cmd.set_bond(key, value, single, single, quiet=1)
+        finally:
+            for name in (single,group):
+                if name in cmd.get_names("selections"):
+                    cmd.delete(name)
+        cmd.rebuild()
+
+    def state(self):
+        return {"selection": self.selection, "transparency": self.transparency,
+                "highlightedAtoms": self.result["highlightedAtoms"]}

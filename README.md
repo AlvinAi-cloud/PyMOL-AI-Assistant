@@ -1,49 +1,57 @@
 # PyMOL AI-Assistant standalone package
 
-**Version 0.8.0** bundles free, open-source PyMOL 3.1.0 with a publication figure workspace and an optional AI assistant. You can open structures, compare panels and export figures offline. The installers set up a normal desktop app without a separate Python or Conda installation.
+**PyMOL AI-Assistant 0.9.0** is a convenient way to install free, open-source PyMOL 3.1.0. Each installer includes PyMOL, a new **Graphics Settings** panel and an optional AI assistant. You can open structures, change their appearance and render images offline. No separate Python or Conda installation is needed.
 
-## Download installers
+## Download 0.9.0
 
-| Platform | Version 0.8.0 download |
+| Platform | Version 0.9.0 download |
 | --- | --- |
-| Mac — Apple Silicon (M-series) | [Download arm64 DMG](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/download/v0.8.0/PyMOL-AI-Assistant-0.8.0-macOS-arm64.dmg) |
-| Mac — Intel | [Download x86_64 DMG](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/download/v0.8.0/PyMOL-AI-Assistant-0.8.0-macOS-x86_64.dmg) |
-| Windows — x64 | [Download Setup EXE](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/download/v0.8.0/PyMOL-AI-Assistant-0.8.0-Windows-x64-Setup.exe) |
-| Ubuntu — amd64 (built on 22.04) | [Download DEB](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/download/v0.8.0/PyMOL-AI-Assistant-0.8.0-Ubuntu-amd64.deb) |
+| Mac — Apple Silicon (M-series) | [Download arm64 DMG](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/download/v0.9.0/PyMOL-AI-Assistant-0.9.0-macOS-arm64.dmg) |
+| Mac — Intel | [Download x86_64 DMG](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/download/v0.9.0/PyMOL-AI-Assistant-0.9.0-macOS-x86_64.dmg) |
+| Windows — x64 | [Download Setup EXE](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/download/v0.9.0/PyMOL-AI-Assistant-0.9.0-Windows-x64-Setup.exe) |
+| Ubuntu — amd64 (built on 22.04) | [Download DEB](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/download/v0.9.0/PyMOL-AI-Assistant-0.9.0-Ubuntu-amd64.deb) |
 
-[All release files and source](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/tag/v0.8.0) · [SHA-256 checksums](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/download/v0.8.0/SHA256SUMS-0.8.0.txt)
+[All release files and source](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/tag/v0.9.0) · [SHA-256 checksums](https://github.com/AlvinAi-cloud/PyMOL-AI-Assistant/releases/download/v0.9.0/SHA256SUMS-0.9.0.txt)
 
 To update, choose **Help → Check for Update…** or **AI Assistant → Check for Update…**. Download the installer for your platform, save your work and quit PyMOL before installing. The app contacts GitHub only when you request an update check. No AI account is required.
 
 The Mac apps have ad hoc signatures and have not been notarized by Apple. The Windows installer is unsigned. Your operating system may show a warning. On an M-series Mac, choose the arm64 package for native execution.
 
-## Publication Figures
+## Graphics Settings
 
-![The Publication Figures workspace showing matched cartoon, surface and ligand focus panels in PyMOL](artwork/readme/publication-figures.png)
+In 0.9.0, **Graphics Settings** replaces the separate Publication Figures workspace. Style the structure in the main PyMOL window, preview the result there and use the usual export controls. You can move the panel or hide it with the **Presets** button.
 
-*Soft lighting on a molecular surface. Each thumbnail uses the same camera, structure and chain colors.*
+![Graphics Settings docked next to the live PyMOL view and AI Assistant](artwork/readme/application-ui.jpg)
 
-1. Choose **Example**, then **Figures…** in the assistant dock. The same workspace is available under **Presets → Publication Figures…**.
-2. Choose Cartoon, Surface, Focus or Current view. All panels use one camera and molecular state. For Focus, leave Highlights blank for organic ligands and actively selected protein residues, or enter a selection such as `sele`. Adjust protein transparency and keep or hide existing labels.
-3. Choose any of the eight lighting presets or keep the current lighting. Select a background, projection, quality and dimensions. Use **Lighting and edges** to adjust individual settings.
-4. Click **Preview** to inspect a small Ray rendering of each panel. Choose a thumbnail to enlarge it. Preview and export run in a separate PyMOL instance. **Apply view** changes the live scene and saves a checkpoint.
-5. Choose **Export set…** for 300 dpi PNGs in a fresh folder, plus **figure.json** and a display command record per panel. Choose 256–4800 pixels per dimension, up to 12 megapixels per panel. **Folder…** sets the default location for assistant exports, initially Pictures/PyMOL Figures.
+1. Open a structure or choose **Example**. Click **Presets** below Builder/Properties, **Graphics** in the assistant, or **Presets → Graphics Settings** in the menu bar.
+2. Choose a lighting preset and adjust individual options while rotating, zooming or selecting in the main viewport. Hover over controls for explanations. Menu and AI changes are reflected in the same dock.
+3. Turn on **Transparent protein**. Adjust the percentage, choose ligands or the current selection, or enter a custom PyMOL selection and press Return. Turn it off to restore the original representations while keeping the lighting and camera.
+4. Choose **Ray preview** to check shadows and outlines in the main view. Rotate to continue editing. Choose a final size in **Draw/Ray**, render with **Ray** and use **Export image as**.
+5. Choose **Save…** to keep the current graphics settings. You can include the polymer palette and highlights. Reuse your saved presets from the lighting list.
 
-Use **Save as…** to reuse settings on another structure. To repeat an export later, open the original session, choose **Load recipe…** and select **figure.json**. The recipe contains display choices, framing, state, sizes and output hashes. Your source session supplies the molecules, selections, labels, colors and other scene settings. Exact pixels can vary between Ray runs. **Include full source session** saves all objects in `source.pse`, including hidden ones. Leave it off for figures you plan to share unless you also intend to share the data.
+![The live transparency slider at 45% with ligand sticks and a translucent protein](artwork/readme/highlight-view.jpg)
 
-### Reference matching
+*Soft lighting with 45% protein transparency keeps the ligand visible inside the structure.*
 
-Connect a vision model and choose **Attach** or paste an image. Use **Match reference…** in the figure workspace to start a request from its current settings. For example, ask “Match the lighting in this reference. Preview a cartoon, surface and translucent ligand view. Keep my camera and colors.” The model can compare labeled previews and adjust settings before export. PyMOL renders the loaded coordinates. Figures also work offline.
+### Optional batch rendering
+
+Use **Presets → Batch rendering** to choose two or more views and **Render matching images…**. Each batch saves 300 dpi PNGs, display records and a recipe in a new folder. **Repeat recipe…** accepts a `figure.json` from 0.8 or 0.9 with its original session open. Choose **Use saved batch preset…** for earlier batch presets. The optional `source.pse` contains all loaded objects including hidden ones.
+
+### Use the assistant with Graphics Settings
+
+The assistant can read the current settings, adjust the same controls, save and reuse presets, and inspect Ray previews with an image-capable model. Try these requests.
+
+- “Apply Soft lighting, make the protein 45% transparent and highlight the ligand. Keep the camera where it is.”
+- “Use Paper Cutout with fine charcoal outlines and show me a Ray preview.”
+- “Save these settings as Journal, including polymer colors and highlights.”
+
+Connect a vision model and choose **Attach** or paste an image in chat. Try “Match this lighting in my current view, keep the camera and colors, and inspect a Ray preview.” The model can compare actual PyMOL renders against your example and adjust the live controls.
 
 Choose **Test capabilities** to check text, native structured actions where available, and image input. The tests send up to three small, synthetic requests. Provider charges may apply. OpenAI and eligible ChatGPT connections can use structured actions. Compatible endpoints can enable them through the capability test. The app validates all actions locally and supports a portable JSON format for other providers.
 
 ## Graphics presets
 
 Choose Simple, Soft, Full, Flat, Publication, Illustration, Paper Cutout or Studio. Use the **Presets** menu or the shortcut below Builder/Properties/Rebuild. The AI assistant can apply the same presets and options.
-
-![PyMOL AI-Assistant window showing the Presets shortcut, molecular viewport, and docked assistant](artwork/readme/application-ui.jpg)
-
-*The bundled example in the desktop app with Paper Cutout lighting and Pastel chains.*
 
 Choose a lighting preset, then adjust shadows, silhouettes, background, material, depth cueing, surface shading, outlines, projection, or render quality. Optional polymer palettes color chains or show residue order. The lighting presets preserve the camera, representations, and molecular colors. **Publication** selects a white background. Choose a preset first and adjust the background afterward for transparent PNG export.
 
@@ -59,21 +67,21 @@ Choose a lighting preset, then adjust shadows, silhouettes, background, material
 
 ![Original cartoon, transparent protein with opaque ligand, and ligand plus selected residues](artwork/readme/ligand-focus.png)
 
-**Transparent protein + highlights** makes the protein 70% transparent and shows ligands and selected residues as opaque sticks. Try it with Soft lighting to see contacts inside the protein.
+**Transparent protein** starts at 70% transparency and shows ligands and selected residues as opaque sticks. Try it with Soft lighting to see contacts inside the protein.
 
 Choose **Ray** in **Draw/Ray** or select **Render preview (Ray)** to see shadows and outlines. **Presets → Help** explains options, combinations, and export. **AI Assistant → Help** covers setup, example requests, native commands, and scene recovery.
 
-## Use
+## Installation and file types
 
 - On **macOS**, open the DMG for your processor, drag **PyMOL AI-Assistant.app** into Applications, and launch that copy.
 - On **Windows x64**, run **Setup.exe** and launch **PyMOL AI-Assistant** from the Start menu. The installer runs per user and offers a desktop shortcut.
-- On **Ubuntu amd64**, install the DEB with `sudo apt install ./PyMOL-AI-Assistant-0.8.0-Ubuntu-amd64.deb`, then launch it from the applications menu.
+- On **Ubuntu amd64**, install the DEB with `sudo apt install ./PyMOL-AI-Assistant-0.9.0-Ubuntu-amd64.deb`, then launch it from the applications menu.
 
 The apps need native graphics drivers with OpenGL 2.1 or newer and the usual desktop OS libraries. The Windows test environment uses a software driver that is excluded from the installer.
 
-On first launch, choose which document types should open here by default. Supported formats include PDB (`.pdb`), mmCIF (`.cif`, `.mmcif`), PyMOL sessions (`.pse`), Mol/SDF (`.mol`, `.sdf`) and Mol2 (`.mol2`). On macOS and Ubuntu, only checked types change. Windows registers the checked formats and opens Settings for the user to confirm the preferred app. Choose Skip to keep existing preferences. Reopen this setup through **AI Assistant → File Types…**. PyMOL-based app and format-labeled document icons are bundled. Finder may need a moment to refresh cached icons after a preference changes. File association setup is per user and requires no administrator password.
+On first launch, choose which document types should open in PyMOL AI-Assistant by default. Supported formats include PDB (`.pdb`), mmCIF (`.cif`, `.mmcif`), PyMOL sessions (`.pse`), Mol/SDF (`.mol`, `.sdf`) and Mol2 (`.mol2`). On macOS and Ubuntu, only checked types change. Windows registers the checked formats and opens Settings for the user to confirm the preferred app. Choose Skip to keep existing preferences. Reopen this setup through **AI Assistant → File Types…**. PyMOL-based app and format-labeled document icons are bundled. Finder may need a moment to refresh cached icons after a preference changes. File association setup is per user and requires no administrator password.
 
-Use **File → Open** to load a structure or session. For a single image, use PyMOL’s **Draw/Ray** and **Export image as** controls. Use **Figures…** for matching panels and repeatable exports.
+Use **File → Open** to load a structure or session. For a single image, use PyMOL’s **Draw/Ray** and **Export image as** controls. Choose **Presets → Batch rendering** for matching images.
 
 ## AI controls and privacy
 
@@ -99,7 +107,7 @@ Preferences, logs, chat text, custom presets and recovery files are local to you
 
 On macOS the app stores remembered credentials and sign-in tokens in Keychain. The Mac app moves a previously saved credential from its own profile to Keychain when reading it. Windows and Linux builds use local credential files.
 
-The app ignores other PyMOL startup scripts/plugins at launch. Its standard PyMOL menus remain available for molecular workflows. The native workflow gates installer creation on frozen GUI, Draw/Ray, graphics menu/tooltip and AI integration checks. Windows and Ubuntu installer jobs also install the package and exercise the installed Draw/Ray popup.
+The app ignores other PyMOL startup scripts/plugins at launch. Its standard PyMOL menus remain available for molecular workflows. Before creating installers, the build tests the standalone interface, Draw/Ray, Graphics Settings, tooltips and AI controls. Windows and Ubuntu installer jobs also install the package and exercise the installed Draw/Ray popup.
 
 ## Source and build
 
@@ -117,4 +125,4 @@ The GUI tests open the native Draw/Ray popup, exercise both render buttons and c
 
 ## Native platform installers
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [.github/workflows/installers.yml](.github/workflows/installers.yml). Outputs are native Apple Silicon and Intel Mac DMGs, a Windows x64 Setup EXE, and an Ubuntu amd64 DEB. Successful native jobs upload installers as GitHub Actions artifacts. No installer is represented as complete until its native GUI checks pass.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [.github/workflows/installers.yml](.github/workflows/installers.yml). Outputs are native Apple Silicon and Intel Mac DMGs, a Windows x64 Setup EXE, and an Ubuntu amd64 DEB. Each successful job uploads the installer and its test results to GitHub Actions.

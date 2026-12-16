@@ -18,9 +18,9 @@ from .focus import apply_focus, default_focus_selection, _enabled_scope
 from .graphics import GraphicsControls, PRESETS, PALETTES
 
 PANELS = {"cartoon": "Cartoon", "surface": "Surface", "focus": "Ligand / residue focus", "current": "Current view"}
-DEFAULT = dict(panels=["cartoon", "surface", "focus"], preset="soft", palette="keep",
+DEFAULT = dict(panels=["cartoon", "surface", "focus"], preset="current", palette="keep",
                highlights="auto", labels=True, transparency=.70, width=1800, height=1200,
-               options={"background": "transparent", "projection": "orthographic", "quality": "high"})
+               options={})
 STYLE_NAME = re.compile(r"[\w .()+-]{1,48}\Z", re.UNICODE)
 GEOMETRY = ("sticks", "lines", "spheres", "mesh", "dots", "ribbon", "surface",
             "nonbonded", "nb_spheres", "ellipsoids", "cartoon")
@@ -55,7 +55,9 @@ def settings(spec):
         raise ValueError("Use up to 12 megapixels per panel.")
     if "options" in spec and spec["options"] != {}:
         GraphicsControls.validate_options(spec["options"])
-    plan["options"] = {**DEFAULT["options"], **plan["options"]}
+    # A batch using the live view inherits its true projection, background and
+    # quality unless an override was explicitly requested.
+    plan["options"] = dict(plan["options"])
     return plan
 
 
@@ -159,7 +161,8 @@ def apply_panel(cmd, plan, panel):
         raise ValueError("This panel needs an enabled polymer. Use Current view for other objects.")
     if plan["preset"] != "current":
         graphics.apply_preset(plan["preset"])
-    graphics.set_options(plan["options"])
+    if plan["options"]:
+        graphics.set_options(plan["options"])
     if plan["palette"] != "keep":
         graphics.apply_palette(plan["palette"], polymer)
         if isinstance(cmd, PanelLog):

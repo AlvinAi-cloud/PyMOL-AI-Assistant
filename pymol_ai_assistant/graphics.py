@@ -74,9 +74,9 @@ HELP = {
     'material': 'Adjust shiny highlights independently of the lighting preset. Matte removes reflections; Glossy strengthens them. Choose a preset first, then adjust the material.',
     'material_matte': 'Remove shiny highlights and reflections while retaining the chosen lighting. Useful for readable molecular surfaces and illustrations. Choose Ray in Draw/Ray to inspect the final appearance.',
     'material_glossy': 'Strengthen shiny highlights and reflections to emphasize curvature. Useful for a polished 3D appearance; strong highlights can distract in dense figures. Choose Ray in Draw/Ray to inspect the final appearance.',
-    'render_preview': 'Ray-render the current view up to 900 pixels wide to see shadows and silhouettes. Rotating returns to the interactive view. Use the normal Draw/Ray and export controls for the final image at your chosen resolution.',
+    'render_preview': 'Ray-render the current view up to 1800 pixels on the long edge to see shadows and silhouettes. Rotating returns to the interactive view. Use the normal Draw/Ray and export controls for the final image at your chosen resolution.',
     'reset': 'Return to Simple lighting and a white background. Keeps the camera, projection, edge-smoothing quality, representations and current molecular colors; it does not reverse palette coloring or other scene edits. Choose Ray in Draw/Ray to refresh a rendered image.',
-    'button': 'Choose a graphics preset and independent options. Hover over each entry for an explanation. Select a preset first, then adjust options. Shadows and silhouettes require Ray in Draw/Ray or Render preview (Ray).',
+    'button': 'Open Graphics Settings to adjust the live view. Choose a preset, then fine-tune the options. Use Ray preview for shadows and outlines.',
 }
 OPTION_VALUES = {
     'shadows': [False, True], 'silhouettes': [False, True],
@@ -253,5 +253,5 @@ class GraphicsControls:
                 'availableOptions': OPTION_VALUES, 'current': self.state(), 'renderNote': RENDER_NOTE,
                 'palettes': [{'id': key, 'label': value[0], 'description': value[1]} for key, value in PALETTES.items()],
                 'focusPreset': {'operation': 'graphics_focus', 'selectionRequired': True,
-                                'description': '70% transparent protein cartoon with opaque selected ligand or whole-residue sticks. This changes representations, retaining colors, lighting and camera. Existing protein surface patches remain translucent.'},
+                                'description': 'Protein cartoon with adjustable transparency (0 to 1, default 0.70) and opaque selected ligand or whole-residue sticks. This changes representations, retaining colors, lighting and camera. Existing protein surface patches remain translucent.'},
                 'preserves': 'Lighting presets preserve orientation, representations and atom colors. Publication sets a white background. The focus preset changes representations and transparency.'}

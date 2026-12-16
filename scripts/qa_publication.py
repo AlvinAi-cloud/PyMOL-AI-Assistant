@@ -1,4 +1,4 @@
-"""Frozen GUI exercise for the 0.8 local figure workflow. Uses synthetic AI only."""
+"""Frozen GUI exercise for the live graphics and batch workflow. Uses synthetic AI only."""
 import base64
 from http.server import BaseHTTPRequestHandler
 from socketserver import ThreadingTCPServer
@@ -12,7 +12,8 @@ from pymol.Qt import QtCore, QtGui, QtWidgets
 from pmg_qt import pymol_qt_gui
 from pymol_ai_assistant.config import profile_dir, write_json
 from pymol_ai_assistant.vision import load_reference
-from pymol_ai_assistant.figures import read_recipe, settings
+from pymol_ai_assistant.figures import read_recipe
+from pymol_ai_assistant.live_graphics import live_ray
 from pymol_ai_assistant.ui import AccountsDialog
 
 OUT = Path(os.environ['PYMOL_PUBLICATION_QA']).resolve()
@@ -61,6 +62,29 @@ class Provider(BaseHTTPRequestHandler):
             assert not body["parallel_tool_calls"]
             prompt=json.loads(content[0]["text"])
             items=content[1:]
+            if len(requests)>=4:
+                n=len(requests)+1
+                assert "live view" in prompt["currentRequest"]
+                assert "Graphics Settings" in messages[0]["content"]
+                assert prompt["imageOrder"][0].startswith("Reference")
+                assert len(items)==(1 if n==5 else 2)
+                requests.append({"live":n})
+                if n==5:
+                    actions=[{"operation":"graphics_preset","preset":"studio"},
+                             {"operation":"graphics_options","options":{"outline_color":"charcoal","silhouettes":True,"background":"white"}},
+                             {"operation":"graphics_focus","selection":"organic","transparency":.47},
+                             {"operation":"graphics_preview"}]
+                else:
+                    assert prompt["imageOrder"][1]=="PyMOL Ray of the live view"
+                    assert len(items[1]["image_url"]["url"])>1000
+                    graphic=prompt["scene"]["graphics"]
+                    assert graphic["focus"]["transparency"]==.47
+                    assert graphic["lighting"]=="studio" and graphic["current"]["silhouettes"]
+                    assert json.loads(messages[-2]["content"])["ok"]
+                    return self.answer({"message":{"content":"Updated the live view and inspected its Ray render."},"finish_reason":"stop"})
+                call={"type":"function","id":"live",
+                      "function":{"name":"pymol_actions","arguments":json.dumps({"message":"","actions":actions})}}
+                return self.answer({"message":{"tool_calls":[call]},"finish_reason":"tool_calls"})
             assert "Match" in prompt["currentRequest"]
             assert prompt["imageOrder"][0].startswith("Reference")
             n=len(requests)+1
@@ -104,34 +128,41 @@ def check():
     try:
         w=pymol_qt_gui.window
         dock=w.ai_assistant
-        dlg=dock.figure_dialog
         assert not errors,errors
-        assert len(requests)==4,(len(requests), dock.history[-1])
-        assert dlg.result.folder and dlg.result.folder.is_dir()
-        assert dlg.isVisible()
+        if len(requests)==6:
+            assert len(w.cmd.png(None,prior=1,quiet=1))>1000, "AI feedback cleared the live Ray"
+        result=dock.tools.last_figure
+        assert not hasattr(dock,"figure_dialog")
+        assert result.folder and result.folder.is_dir()
         assert dock.tools.context()["figures"]["latestSettings"]["preset"]=="paper_cutout"
-        recipe,view,frame=read_recipe(dlg.result.folder/"figure.json")
-        assert frame==w.cmd.get_state()
-        assert recipe["preset"]=="paper_cutout"
-        assert len(list(dlg.result.folder.glob("*.png")))==3
-        for img in dlg.result.folder.glob("*.png"):
-            loaded=QtGui.QImage(str(img))
-            assert loaded.hasAlphaChannel() and loaded.pixelColor(0,0).alpha()==0
-            assert loaded.size()==QtCore.QSize(840,560)
-        assert list(w.cmd.get_view())==view==state["view"]
-        assert w.cmd.get_session()["names"]==state["names"]
+        recipe,view,frame=read_recipe(result.folder/"figure.json")
+        assert frame==w.cmd.get_state() and recipe["preset"]=="paper_cutout"
+        assert len(list(result.folder.glob("*.png")))==3
         assert dock.reference is None and len(dock.tools.images)==0
         assert "base64" not in dock.conversations.path.read_text()
         assert "Local tools" not in dock.conversations.path.read_text()
-        assert dock.width()==238, dock.width()
-        dlg.show_panel("surface")
-        QtWidgets.QApplication.processEvents()
-        dlg.grab().save(str(OUT/"publication-figures.png"))
-        dlg.tabs.setCurrentIndex(1)
-        dlg.show_panel("focus")
-        QtWidgets.QApplication.processEvents()
-        dlg.grab().save(str(OUT/"lighting.png"))
-        dlg.close()
+        assert dock.width()==238,dock.width()
+        if len(requests)==4 and not state.get("sent_live"):
+            for img in result.folder.glob("*.png"):
+                loaded=QtGui.QImage(str(img))
+                assert loaded.hasAlphaChannel() and loaded.pixelColor(0,0).alpha()==0
+                assert loaded.size()==QtCore.QSize(840,560)
+            assert list(w.cmd.get_view())==view==state["view"]
+            assert w.cmd.get_session()["names"]==state["names"]
+            assert not w.graphics_ui.panel.isVisible()
+            state["sent_live"]=True
+            w.graphics_ui.panel_action.trigger()
+            dock.set_reference(state["ref"])
+            dock.input.setPlainText("Match the reference lighting in my live view and highlight the ligand at 47% transparency.")
+            dock.send()
+            return
+        assert len(requests)==6,(len(requests),dock.history[-1])
+        panel=w.graphics_ui.panel
+        assert panel.isVisible() and panel.body.isEnabled()
+        assert panel.presets.currentData()=="studio"
+        assert panel.controls["outline_color"].currentData()=="charcoal"
+        assert panel.focus.isChecked() and panel.slider.value()==47
+        panel.grab().save(str(OUT/"ai-settings.png"))
         old=dock.conversations.current
         dock.new_chat()
         assert not dock.history
@@ -142,10 +173,10 @@ def check():
         dock.sync_workspace()
         assert not dock.history
         dock.grab().save(str(OUT/"dock.png"))
-        write_json(OUT/"result.json",{"ok":True,"calls":4,"strictActions":True,"reference":True,
+        write_json(OUT/"result.json",{"ok":True,"calls":6,"liveReference":True,"liveRay":True,"aiHighlights":True,"strictActions":True,"reference":True,
                    "capabilityTests":state["probes"],
                    "threePanels":True,"refinementChecked":True,"sourceUnchanged":True,
-                   "tiff":state["tiff"],"camera":view,"conversationIsolation":True,"folder":str(dlg.result.folder)})
+                   "tiff":state["tiff"],"camera":view,"conversationIsolation":True,"folder":str(result.folder)})
         w.close()
     except Exception:
         fail(traceback.format_exc())
@@ -178,16 +209,8 @@ def after_probe():
         acct.grab().save(str(OUT/"accounts.png"))
         acct.close()
         d.tools.export_root=OUT/"exports"
-        w.graphics_ui.figure_action.trigger()
-        dlg=d.figure_dialog
-        assert dlg
-        dlg.apply_plan(settings(spec))
-        dlg.preview_button.click()
-        assert dlg.result and len(dlg.result.images)==3
-        QtWidgets.QApplication.processEvents()
-        dlg.grab().save(str(OUT/"preview.png"))
-        dlg.close()
-        ref=dlg.result.images["cartoon"]
+        ref=live_ray(w.cmd)
+        state["ref"]=ref
         state["tiff"]=ref.save(str(OUT/"reference.tif"),"TIFF")
         if state["tiff"]:
             ref=load_reference(OUT/"reference.tif")

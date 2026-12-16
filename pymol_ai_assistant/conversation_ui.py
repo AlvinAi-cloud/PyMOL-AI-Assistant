@@ -4,7 +4,7 @@ from pymol.Qt import QtCore, QtWidgets, QtGui
 
 from .projects import Conversations, scope_key
 from .vision import encode_image, load_reference
-from .figure_ui import FigureDialog, default_folder, with_progress
+from .figure_ui import default_folder, with_progress
 
 
 class PromptEdit(QtWidgets.QPlainTextEdit):
@@ -28,12 +28,10 @@ class Workspace:
     def init_workspace(self):
         self.conversations = Conversations(self.tools.directory)
         self.capabilities = {}
-        self.reference = self.figure_dialog = None
-        self.pending_figure = None
-        self.agent.finished.connect(self.show_figure_result)
+        self.reference = None
+        self.agent.finished.connect(self.sync_workspace)
         self.tools.export_root = default_folder(self.tools.directory)
         self.tools.render_figure = lambda *a,**kw: with_progress(self.window(),*a,**kw)
-        self.tools.figure_callback = self.figure_result
         self.sync_timer = QtCore.QTimer(self)
         self.sync_timer.setInterval(1400)
         self.sync_timer.timeout.connect(self.sync_workspace)
@@ -43,7 +41,7 @@ class Workspace:
         row = QtWidgets.QHBoxLayout()
         self.flow_buttons = []
         for label,tip,callback in [
-                ("Figures…","Prepare matched Ray panels and save custom presets.",self.figures),
+                ("Graphics","Show Graphics Settings beside the live PyMOL view.",self.graphics_settings),
                 ("Attach","Attach a reference image for this request. You can also paste an image.",self.attach),
                 ("Chats ▾","New chat, switch conversations and recover scenes.",None)]:
             b = QtWidgets.QPushButton(label)
@@ -57,7 +55,7 @@ class Workspace:
                 menu.aboutToShow.connect(self.populate_chats)
                 self.chats_menu=menu
                 b.clicked.connect(lambda _checked=False,btn=b: menu.popup(btn.mapToGlobal(QtCore.QPoint(0,btn.height()))))
-            row.addWidget(b, 4 if label=="Figures…" else 3)
+            row.addWidget(b, 4 if label=="Graphics" else 3)
             self.flow_buttons.append(b)
         row.setSpacing(4)
         layout.addLayout(row)
@@ -74,11 +72,7 @@ class Workspace:
     def sync_workspace(self):
         if self.agent.active:
             return False
-        changed = self.tools.sync_project()
-        if self.figure_dialog and (changed or self.figure_dialog.project != self.tools.project):
-            self.figure_dialog.close()
-            self.figure_dialog.deleteLater()
-            self.figure_dialog=None
+        self.tools.sync_project()
         if self.conversations.switch(self.tools.project, self.connection):
             self.load_history()
             self.clear_reference()
@@ -229,31 +223,5 @@ class Workspace:
                 QtWidgets.QMessageBox.warning(self,"Reference image",str(error))
         return False
 
-    def figures(self):
-        if self.agent.active:
-            return
-        self.sync_workspace()
-        try:
-            if self.figure_dialog is None:
-                self.figure_dialog=FigureDialog(self)
-                self.figure_dialog.project=self.tools.project
-            else:
-                dialog=self.figure_dialog
-                dialog.reload_styles(dialog.styles.currentData())
-            self.figure_dialog.show()
-            self.figure_dialog.raise_()
-            self.figure_dialog.activateWindow()
-        except Exception as error:
-            QtWidgets.QMessageBox.warning(self,"Publication figures",str(error))
-
-    def figure_result(self,result):
-        if self.figure_dialog is not None:
-            self.figure_dialog.display(result,adopt=True)
-        self.pending_figure = self.tools.project
-        self.flow_buttons[0].setToolTip("Open the latest Ray panels and their settings.")
-
-    def show_figure_result(self):
-        project, self.pending_figure = self.pending_figure, None
-        self.sync_workspace()
-        if project == self.tools.project and self.tools.last_figure and not self.agent.stopped:
-            self.figures()
+    def graphics_settings(self):
+        self.parentWidget().graphics_ui.show_panel()

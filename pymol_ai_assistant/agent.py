@@ -133,7 +133,7 @@ class AssistantAgent(QtCore.QObject):
         self.step += 1
         self.status.emit("AI working · step %d/%d" % (self.step, self.MAX_STEPS))
         try:
-            context = self.tools.context()
+            context = self.tools.request_context()
             if self.tools.project != self.project:
                 self.finish("The project changed. Stopped before sending the new scene.")
                 return

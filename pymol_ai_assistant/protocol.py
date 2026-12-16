@@ -31,7 +31,8 @@ FIGURE = obj({k: nullable(v) for k,v in dict(panels={"type":"array", "items":enu
 def action_spec(op, keys):
     kinds = {"operation":enum([op]), "options":OPTIONS, "settings":FIGURE, "panel":enum(PANELS),
              "preset":enum(PRESETS), "palette":enum(PALETTES), "representation":enum(sorted(REPRESENTATIONS)),
-             "buffer":nullable(NUMBER)}
+             "buffer":nullable(NUMBER), "transparency":nullable(NUMBER),
+             "include_session":nullable(BOOL), "include_palette":nullable(BOOL), "include_focus":nullable(BOOL)}
     if op == "inspect_view":
         kinds["target"] = enum(["viewport","window"])
     return obj({key:kinds.get(key,TEXT) for key in ["operation",*sorted(keys-{"operation"})]})
